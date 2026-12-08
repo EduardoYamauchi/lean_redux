@@ -62,6 +62,8 @@ jobs:
         run: |
           git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      # Sets up the Flutter tool, which pana needs to find the Flutter version.
+      - run: flutter --version
       - run: dart pub global activate pana 0.23.19
       - name: 160 of 160 points
         run: dart pub global run pana --no-warning --exit-code-threshold 0 --flutter-sdk "$RUNNER_TEMP/flutter" .
