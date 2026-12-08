@@ -6,6 +6,7 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lean_redux/lean_redux.dart';
 
@@ -106,7 +107,7 @@ abstract class StoreConnectorInterface<St, Model> {
 /// optimization, the Widget can be rebuilt only when the [Model] changes.
 /// In order for this to work correctly, you must implement [==] and [hashCode] for
 /// the [Model], and set the [distinct] option to true when creating your StoreConnector.
-class StoreConnector<St, Model> extends StatelessWidget
+class StoreConnector<St, Model> extends StatefulWidget
     implements StoreConnectorInterface<St, Model> {
   //
   /// Build a Widget using the [BuildContext] and [Model]. The [Model]
@@ -217,22 +218,24 @@ class StoreConnector<St, Model> extends StatelessWidget
        super(key: key);
 
   @override
-  Widget build(BuildContext context) {
-    return _StoreStreamListener<St, Model>(
-      store: _storeOf<St>(context, debug: debug),
-      debug: debug,
-      storeConnector: this,
-      builder: builder,
-      converter: converter,
-      vm: vm,
-      distinct: distinct,
-      onInit: onInit,
-      onDispose: onDispose,
-      rebuildOnChange: rebuildOnChange,
-      shouldUpdateModel: shouldUpdateModel,
-      onWillChange: onWillChange,
-      onDidChange: onDidChange,
-      onInitialBuild: onInitialBuild,
+  State<StoreConnector<St, Model>> createState() =>
+      _StoreConnectorState<St, Model>();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      FlagProperty('distinct', value: distinct, ifTrue: 'distinct'),
+    );
+    properties.add(
+      FlagProperty(
+        'rebuildOnChange',
+        value: rebuildOnChange,
+        ifFalse: 'no rebuild on change',
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Object>('debug', debug, defaultValue: null),
     );
   }
 
@@ -267,47 +270,6 @@ class StoreConnector<St, Model> extends StatelessWidget
   }
 }
 
-/// Listens to the store and calls builder whenever the store changes.
-class _StoreStreamListener<St, Model> extends StatefulWidget {
-  final ViewModelBuilder<Model> builder;
-  final StoreConverter<St, Model>? converter;
-  final VmFactory<St, dynamic, dynamic> Function()? vm;
-  final Store<St> store;
-  final Object? debug;
-  final StoreConnector storeConnector;
-  final bool rebuildOnChange;
-  final bool? distinct;
-  final OnInitCallback<St>? onInit;
-  final OnDisposeCallback<St>? onDispose;
-  final ShouldUpdateModel<St>? shouldUpdateModel;
-  final OnWillChangeCallback<St, Model>? onWillChange;
-  final OnDidChangeCallback<St, Model>? onDidChange;
-  final OnInitialBuildCallback<St, Model>? onInitialBuild;
-
-  const _StoreStreamListener({
-    Key? key,
-    required this.builder,
-    required this.store,
-    required this.debug,
-    required this.converter,
-    required this.vm,
-    required this.storeConnector,
-    this.distinct,
-    this.onInit,
-    this.onDispose,
-    this.rebuildOnChange = true,
-    this.onWillChange,
-    this.onDidChange,
-    this.onInitialBuild,
-    this.shouldUpdateModel,
-  }) : super(key: key);
-
-  @override
-  State<StatefulWidget> createState() {
-    return _StoreStreamListenerState<St, Model>();
-  }
-}
-
 /// If the StoreConnector throws an error.
 class _ConverterError extends Error {
   final Object? debug;
@@ -331,14 +293,19 @@ class _ConverterError extends Error {
   }
 }
 
-class _StoreStreamListenerState<St, Model> //
-    extends State<_StoreStreamListener<St, Model>> {
-  Stream<Model>? _stream;
+/// Listens to the store directly, without a stream pipeline or a
+/// [StreamBuilder], so each connector is one element in the tree, and the
+/// inspector shows its view-model.
+class _StoreConnectorState<St, Model> extends State<StoreConnector<St, Model>> {
+  Store<St>? _currentStore;
+  StreamSubscription<St>? _subscription;
   Model? _latestModel;
   _ConverterError? _latestError;
 
+  Store<St> get _store => _currentStore!;
+
   // If `widget.distinct` was passed, use it. Otherwise, use the store default.
-  bool get _distinct => widget.distinct ?? widget.store.defaultDistinct;
+  bool get _distinct => widget.distinct ?? _store.defaultDistinct;
 
   /// if [StoreConnector.shouldUpdateModel] returns false, we need to know the
   /// most recent VALID state (it was valid when [StoreConnector.shouldUpdateModel]
@@ -347,89 +314,102 @@ class _StoreStreamListenerState<St, Model> //
   St? _mostRecentValidState, _forceLastValidStreamState;
 
   @override
-  void initState() {
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final store = _storeOf<St>(context, debug: widget.debug);
+
+    if (_currentStore == null) {
+      _currentStore = store;
+      _init();
+    } else if (!identical(store, _currentStore)) {
+      _currentStore = store;
+      _computeLatestModel();
+      _subscribe();
+    }
+  }
+
+  void _init() {
     if (widget.onInit != null) {
-      widget.onInit!(widget.store);
+      widget.onInit!(_store);
     }
 
     _computeLatestModel();
     if (widget.shouldUpdateModel != null) {
       // The initial state has to be valid at this point.
-      // This is needed so that the first stream event
+      // This is needed so that the first change
       // can be compared against a baseline.
-      _mostRecentValidState = widget.store.state;
+      _mostRecentValidState = _store.state;
     }
 
     if ((widget.onInitialBuild != null) && (_latestModel != null)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         widget.onInitialBuild!(
           mounted ? context : null,
-          widget.store,
+          _store,
           _latestModel as Model,
         );
       });
     }
 
-    _createStream();
-
-    super.initState();
+    _subscribe();
   }
 
   @override
   void dispose() {
+    _subscription?.cancel();
     if (widget.onDispose != null) {
-      widget.onDispose!(widget.store);
+      widget.onDispose!(_store);
     }
 
     super.dispose();
   }
 
   @override
-  void didUpdateWidget(_StoreStreamListener<St, Model> oldWidget) {
-    _computeLatestModel();
-
-    if (widget.store != oldWidget.store) {
-      _createStream();
-    }
-
+  void didUpdateWidget(StoreConnector<St, Model> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _computeLatestModel();
+    if (widget.rebuildOnChange != oldWidget.rebuildOnChange) _subscribe();
   }
 
   void _computeLatestModel() {
     try {
       _latestError = null;
-      _latestModel = getLatestModel(
-        _forceLastValidStreamState ?? widget.store.state,
-      );
+      _latestModel = getLatestModel(_forceLastValidStreamState ?? _store.state);
     } catch (error, stacktrace) {
       _latestModel = null;
       _latestError = _ConverterError(error, stacktrace, widget.debug);
     }
   }
 
-  void _createStream() => _stream = widget.store.onChange
+  void _subscribe() {
+    _subscription?.cancel();
+    _subscription = widget.rebuildOnChange
+        ? _store.onChange.listen(_onChange)
+        : null;
+  }
+
+  /// Runs on each store change: skips the change when nothing this connector
+  /// uses changed, then computes the view-model and rebuilds when it changed.
+  void _onChange(St state) {
+    final Model vm;
+    try {
       // This prevents unnecessary calculations of the view-model.
-      .where(_stateChanged)
+      if (!_stateChanged(state)) return;
       // Discards invalid states.
-      .where(_shouldUpdateModel)
+      if (!_shouldUpdateModel(state)) return;
       // Calculates the view-model using the `vm` or `converter` functions.
-      .map(_calculateModel)
-      // Don't use `Stream.distinct` because it cannot capture the initial
-      // ViewModel produced by the `converter`.
-      .where(_whereDistinct)
-      // Updates the latest-model with the calculated vm.
-      // Important: This must be done after all other optional
-      // transformations, such as shouldUpdateModel.
-      .transform(
-        StreamTransformer.fromHandlers(
-          handleData: _handleData as void Function(Model?, EventSink<Model>)?,
-          handleError: _handleError,
-        ),
-      );
+      vm = _calculateModel(state);
+      if (!_whereDistinct(vm)) return;
+    } catch (error, stackTrace) {
+      _handleError(error, stackTrace);
+      return;
+    }
+    _handleData(vm);
+  }
 
   // This prevents unnecessary calculations of the view-model.
   bool _stateChanged(St state) {
-    return !identical(_mostRecentValidState, widget.store.state) ||
+    return !identical(_mostRecentValidState, _store.state) ||
         _actionsInProgressHaveChanged();
   }
 
@@ -439,10 +419,10 @@ class _StoreStreamListenerState<St, Model> //
 
   /// Returns true if the actions in progress have changed since the last time we checked.
   bool _actionsInProgressHaveChanged() {
-    if (widget.store.actionsInProgressEqualTo(_lastActionsInProgress)) {
+    if (_store.actionsInProgressEqualTo(_lastActionsInProgress)) {
       return false;
     } else {
-      _lastActionsInProgress = widget.store.copyActionsInProgress();
+      _lastActionsInProgress = _store.copyActionsInProgress();
       return true;
     }
   }
@@ -460,9 +440,9 @@ class _StoreStreamListenerState<St, Model> //
       return true;
     } else {
       _forceLastValidStreamState = null;
-      bool ifStoreHasValidModel = widget.shouldUpdateModel!(widget.store.state);
+      bool ifStoreHasValidModel = widget.shouldUpdateModel!(_store.state);
       if (ifStoreHasValidModel) {
-        _mostRecentValidState = widget.store.state;
+        _mostRecentValidState = _store.state;
         return true;
       }
       //
@@ -473,7 +453,7 @@ class _StoreStreamListenerState<St, Model> //
           _mostRecentValidState = state;
           return false;
         } else {
-          if (identical(state, widget.store.state)) {
+          if (identical(state, _store.state)) {
             _forceLastValidStreamState = _mostRecentValidState;
           }
         }
@@ -485,10 +465,9 @@ class _StoreStreamListenerState<St, Model> //
     }
   }
 
-  Model? _calculateModel(St state) =>
-      getLatestModel(_forceLastValidStreamState ?? widget.store.state);
+  Model _calculateModel(St state) =>
+      getLatestModel(_forceLastValidStreamState ?? _store.state);
 
-  // Don't use `Stream.distinct` since it can't capture the initial vm.
   bool _whereDistinct(Model? vm) {
     if (_distinct) {
       bool isDistinct = _isDistinct(vm);
@@ -507,7 +486,7 @@ class _StoreStreamListenerState<St, Model> //
 
   bool _isDistinct(Model? vm) => vm != _latestModel;
 
-  void _handleData(Model vm, EventSink<Model> sink) {
+  void _handleData(Model vm) {
     //
     if (!_distinct) {
       _observeWithTheModelObserver(
@@ -522,7 +501,7 @@ class _StoreStreamListenerState<St, Model> //
     if ((widget.onWillChange != null) && (_latestModel != null)) {
       widget.onWillChange!(
         mounted ? context : null,
-        widget.store,
+        _store,
         _latestModel as Model,
         vm,
       );
@@ -534,24 +513,20 @@ class _StoreStreamListenerState<St, Model> //
       WidgetsBinding.instance.addPostFrameCallback((_) {
         widget.onDidChange!(
           mounted ? context : null,
-          widget.store,
+          _store,
           _latestModel as Model,
         );
       });
     }
 
-    sink.add(vm);
+    if (mounted) setState(() {});
   }
 
   // If the view-model construction failed.
-  void _handleError(
-    Object error,
-    StackTrace stackTrace,
-    EventSink<Model> sink,
-  ) {
+  void _handleError(Object error, StackTrace stackTrace) {
     _latestModel = null;
     _latestError = _ConverterError(error, stackTrace, widget.debug);
-    sink.addError(error, stackTrace);
+    if (mounted) setState(() {});
   }
 
   // If there is a ModelObserver, observe.
@@ -562,13 +537,13 @@ class _StoreStreamListenerState<St, Model> //
     required bool isDistinct,
   }) {
     try {
-      widget.store.modelObserver?.observe(
+      _store.modelObserver?.observe(
         modelPrevious: modelPrevious,
         modelCurrent: modelCurrent,
         isDistinct: isDistinct,
-        storeConnector: widget.storeConnector,
-        reduceCount: widget.store.reduceCount,
-        dispatchCount: widget.store.dispatchCount,
+        storeConnector: widget,
+        reduceCount: _store.reduceCount,
+        dispatchCount: _store.dispatchCount,
       );
     } catch (error, stackTrace) {
       // The errorObserver should never throw. However, if it does, print the error.
@@ -599,13 +574,13 @@ class _StoreStreamListenerState<St, Model> //
     // The `vm` parameter is recommended.
     if (widget.vm != null) {
       var factory = widget.vm!();
-      internalsVmFactoryInject(factory, state, widget.store);
+      internalsVmFactoryInject(factory, state, _store);
       return internalsVmFactoryFromStore(factory) as Model;
     }
     //
     // The `converter` parameter can be used instead of `vm`.
     else if (widget.converter != null) {
-      return widget.converter!(widget.store);
+      return widget.converter!(_store);
     }
     //
     else {
@@ -617,17 +592,25 @@ class _StoreStreamListenerState<St, Model> //
   }
 
   @override
-  Widget build(BuildContext context) {
-    return widget.rebuildOnChange
-        ? StreamBuilder<Model>(
-            stream: _stream,
-            builder: (context, snapshot) => (_latestError != null)
-                ? throw _latestError!
-                : widget.builder(context, _latestModel as Model),
-          )
-        : _latestError != null
-        ? throw _latestError!
-        : widget.builder(context, _latestModel as Model);
+  Widget build(BuildContext context) => (_latestError != null)
+      ? throw _latestError!
+      : widget.builder(context, _latestModel as Model);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<Model>('vm', _latestModel));
+    final vm = _latestModel;
+    if (vm is Vm) {
+      properties.add(IterableProperty<Object?>('vm.equals', vm.equals));
+    }
+    properties.add(
+      DiagnosticsProperty<Object>(
+        'error',
+        _latestError?.error,
+        defaultValue: null,
+      ),
+    );
   }
 }
 
@@ -667,6 +650,31 @@ class StoreProvider<St> extends InheritedWidget {
     // Only notify dependents if the store instance changes,
     // not on every state change within the store.
     return _store != oldWidget._store;
+  }
+
+  /// Shows the store in the Flutter inspector: the current state, the actions
+  /// running and the counters. Read when the inspector asks, so it costs
+  /// nothing until then, and nothing in release builds.
+  ///
+  /// The state shows as its `toString()`. To expand its fields in the
+  /// inspector, mix [Diagnosticable] into your state classes and add the
+  /// fields in [Diagnosticable.debugFillProperties].
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<St>('state', _store.state));
+    properties.add(
+      IterableProperty<String>(
+        'actionsInProgress',
+        _store.actionsInProgress().map((a) => a.runtimeType.toString()),
+        ifEmpty: 'none',
+      ),
+    );
+    properties.add(IntProperty('dispatchCount', _store.dispatchCount));
+    properties.add(IntProperty('reduceCount', _store.reduceCount));
+    properties.add(
+      DiagnosticsProperty<DateTime>('stateTimestamp', _store.stateTimestamp),
+    );
   }
 }
 

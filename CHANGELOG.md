@@ -1,3 +1,19 @@
+## 2.1.0
+
+See the state in the Flutter inspector.
+
+* `StoreProvider` shows the current state, the actions running, `dispatchCount`,
+  `reduceCount` and `stateTimestamp` in the inspector.
+* `StoreConnector` is now a `StatefulWidget` that listens to the store directly, without
+  a stream pipeline or a `StreamBuilder`. Each connector is one element in the tree
+  instead of three, and its state shows the view model (and a `Vm`'s `equals`) in the
+  inspector. With 1000 connectors on screen, an update takes about a third less time.
+  The constructor and parameters are the same. Code that treated `StoreConnector` as
+  a `StatelessWidget` needs to change.
+* Changing `rebuildOnChange` on an existing connector now starts or stops listening.
+* The README opens with a loading and error example, tested like every other snippet.
+  The labels in the flow diagram no longer overlap its boxes.
+
 ## 2.0.1
 
 Back to 160 pub points with the latest Flutter.

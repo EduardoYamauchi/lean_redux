@@ -28,8 +28,55 @@
   <a href="https://github.com/EduardoYamauchi/lean_redux/blob/main/CHANGELOG.md">Changelog</a>
 </p>
 
-Redux state management for Flutter, with sync and async actions, and nothing in your
-dependency tree that Flutter doesn't already bring.
+**Predictable state for Flutter, in one package.**
+
+lean_redux is Redux for Flutter, with sync and async actions. Your app gets no package
+from it that Flutter doesn't already bring.
+
+- **One package.** The only dependencies are `flutter` and `meta`, and Flutter already
+  brings `meta`. CI fails if anything else gets in. [Footprint](#dependency-footprint)
+- **Async built in.** Any action can be `async`. The store knows which actions are
+  running and which failed, so your state needs no `isLoading` or `error` fields.
+- **Verified.** 160 of 160 pub points, more than 99% line coverage enforced in CI, and
+  signed releases you can check yourself. [Evidence](#project-signals)
+
+Here is a screen that loads a user. It shows "Loading..." while it waits, and a retry
+button when the call fails. The action:
+
+```dart
+class LoadUserAction extends ReduxAction<AppState> {
+  @override
+  Future<AppState> reduce() async => state.copy(user: await api.loadUser());
+
+  @override
+  Object? wrapError(Object error, StackTrace stackTrace) =>
+      const UserException('Could not load the user');
+}
+```
+
+The view model asks the store, and the widget only shows what it gets:
+
+```dart
+class _Factory extends VmFactory<AppState, UserConnector, _Vm> {
+  @override
+  _Vm fromStore() => _Vm(
+        user: state.user,
+        isLoading: isWaiting(LoadUserAction),
+        error: exceptionFor(LoadUserAction)?.message,
+        onRetry: () => dispatch(LoadUserAction()),
+      );
+}
+
+// In UserWidget:
+@override
+Widget build(BuildContext context) {
+  if (isLoading) return const Text('Loading...');
+  if (error != null) return Button(error!, onTap: onRetry);
+  return Text(user);
+}
+```
+
+The [Quick start](#quick-start) builds a full screen step by step.
 
 There is one way data flows, and one way the state changes:
 
@@ -60,7 +107,7 @@ Or add it to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  lean_redux: ^2.0.1
+  lean_redux: ^2.1.0
 ```
 
 ```dart
@@ -341,6 +388,33 @@ For actions that call other actions, `StoreTester` records every dispatch, and
 `MockStore` replaces chosen actions with mocks. In tests, set
 `store.forceInternetOnOffSimulation = () => false` to simulate being offline.
 
+## Inspecting the state
+
+Open the Flutter inspector in DevTools and select a widget:
+
+- `StoreProvider` shows the current state, the actions running, `dispatchCount`,
+  `reduceCount` and `stateTimestamp`.
+- Each `StoreConnector` is one node in the tree. Its state shows the view model, and for
+  a `Vm`, the fields in `equals`.
+
+The state shows as its `toString()`. To expand its fields in the inspector, mix
+`Diagnosticable` into your state class and list the fields in `debugFillProperties`:
+
+```dart
+class AppState with Diagnosticable {
+  const AppState({this.counter = 0});
+  final int counter;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(IntProperty('counter', counter));
+  }
+}
+```
+
+The inspector reads these values only when you look, and release builds skip them.
+
 ## Persistence
 
 Give the store a `Persistor` and it saves the state as it changes, at most once every
@@ -400,7 +474,7 @@ These are facts you can check. Each one links to its evidence.
 | One way to change the state | Widgets get data and callbacks from a view model, and only actions change the state. Debug builds reject an action whose name doesn't end with `Action` | [`test/action_suffix_test.dart`](test/action_suffix_test.dart), [`test/readme_example_test.dart`](test/readme_example_test.dart) |
 | Line coverage | More than 99% of `lib/`. CI fails below 99% | [CI coverage job](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
 | Platforms | The tests pass on Linux, macOS and Windows, and the web tests in Chrome. On the oldest supported Flutter (3.38.1, with Dart 3.10) and on 3.44 | [CI test matrix](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
-| README examples | Every snippet in this README compiles and runs as a test | [`test/readme_example_test.dart`](test/readme_example_test.dart) |
+| README examples | Every snippet in this README compiles and runs as a test | [`test/readme_example_test.dart`](test/readme_example_test.dart), [`test/readme_async_example_test.dart`](test/readme_async_example_test.dart), [`test/readme_inspector_example_test.dart`](test/readme_inspector_example_test.dart) |
 | Static analysis | Zero analyzer issues, with infos treated as errors | [`analysis_options.yaml`](analysis_options.yaml) |
 | pub.dev score | 160 of 160 pub points. CI runs pana, the tool pub.dev uses, on the latest stable Flutter and fails below 160 | [CI pub.dev score job](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
 | Supply chain | Every GitHub Action is pinned to a commit hash and kept current by Dependabot. CI installs Flutter from the official repository at a fixed tag, except the pub.dev score job, which tracks the latest stable on purpose | [`.github`](.github) |

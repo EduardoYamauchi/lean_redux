@@ -17,8 +17,10 @@
       linear-gradient(135deg, #0A1628 0%, #0C223D 100%);
   }
   svg { position: absolute; inset: 0; }
+  /* Nodes are 260 wide with 190 between them, so the labels on the arrows fit in the
+     gaps without touching a node. */
   .node {
-    position: absolute; width: 280px; height: 132px; padding: 20px 22px;
+    position: absolute; width: 260px; height: 132px; padding: 20px 22px;
     border-radius: 18px; background: #11294A; border: 1px solid rgba(255,255,255,0.10);
     box-shadow: 0 10px 30px rgba(0,0,0,0.35);
   }
@@ -46,10 +48,10 @@
       </marker>
     </defs>
     <g fill="none" stroke="#6F8DB0" stroke-width="2.5" marker-end="url(#a)">
-      <path d="M342 126 L494 126"/>
-      <path d="M782 126 L934 126"/>
-      <path d="M1080 194 C1080 330, 980 436, 790 436"/>
-      <path d="M494 436 C300 436, 200 330, 200 200"/>
+      <path d="M324 126 L504 126"/>
+      <path d="M774 126 L954 126"/>
+      <path d="M1090 196 C1090 330, 990 436, 776 436"/>
+      <path d="M504 436 C300 436, 190 330, 190 202"/>
     </g>
   </svg>
 
@@ -58,26 +60,26 @@
     <div class="code">AppState</div>
     <div class="desc">Immutable. The store holds it.</div>
   </div>
-  <div class="node" style="--c:#B69CFF; left:500px; top:60px">
+  <div class="node" style="--c:#B69CFF; left:510px; top:60px">
     <div class="title">View model</div>
     <div class="code">_Factory &rarr; _Vm</div>
     <div class="desc">Reads the state. Builds data and callbacks.</div>
   </div>
-  <div class="node" style="--c:#3FD07A; left:940px; top:60px">
+  <div class="node" style="--c:#3FD07A; left:960px; top:60px">
     <div class="title">Dumb widget</div>
     <div class="code">CounterWidget</div>
     <div class="desc">Shows the data. Calls the callbacks.</div>
   </div>
-  <div class="node" style="--c:#F5B83D; left:500px; top:370px">
+  <div class="node" style="--c:#F5B83D; left:510px; top:370px">
     <div class="title">Action</div>
     <div class="code">IncrementAction</div>
     <div class="desc">Sync or async. The only way to change the state.</div>
   </div>
 
-  <div class="label" style="left:418px; top:96px">StoreConnector</div>
-  <div class="label" style="left:858px; top:96px">data + callbacks</div>
-  <div class="label" style="left:1040px; top:372px">onTap &rarr; dispatch</div>
-  <div class="label" style="left:236px; top:372px">reduce() &rarr; new state</div>
+  <div class="label" style="left:415px; top:94px">StoreConnector</div>
+  <div class="label" style="left:865px; top:94px">data + callbacks</div>
+  <div class="label" style="left:1060px; top:372px">onTap &rarr; dispatch</div>
+  <div class="label" style="left:222px; top:372px">reduce() &rarr; new state</div>
 </div>
 </body>
 </html>
