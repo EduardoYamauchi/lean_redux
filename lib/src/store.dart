@@ -10,6 +10,7 @@ import 'dart:collection';
 
 import 'package:flutter/widgets.dart';
 import 'package:lean_redux/lean_redux.dart';
+import 'package:lean_redux/src/devtools_bridge.dart';
 import 'package:lean_redux/src/process_persistence.dart';
 
 import 'connector_tester.dart';
@@ -129,7 +130,9 @@ class Store<St> {
        _testInfoController = (testInfoPrinter == null)
            ? //
              null
-           : StreamController.broadcast(sync: syncStream);
+           : StreamController.broadcast(sync: syncStream) {
+    DevToolsBridge.addStore(this);
+  }
 
   St _state;
 
@@ -1322,6 +1325,7 @@ class Store<St> {
   void shutdown() {
     _shutdown = true;
     internalMixinProps.clear();
+    if (DevToolsBridge.isOn) DevToolsBridge.removeStore(this);
   }
 
   /// Properties used internally by the provided mixins.
@@ -1600,6 +1604,8 @@ class Store<St> {
         observer.observe(action, dispatchCount, ini: true);
       }
     }
+
+    if (DevToolsBridge.isOn) DevToolsBridge.onDispatch(this, action);
 
     return _processAction(action, notify: notify);
   }
@@ -2540,6 +2546,8 @@ class Store<St> {
         observer.observe(action, dispatchCount, ini: false);
       }
     }
+
+    if (DevToolsBridge.isOn) DevToolsBridge.onEnd(this, action);
   }
 
   void _after(ReduxAction<St> action) {

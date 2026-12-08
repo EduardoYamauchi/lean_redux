@@ -1,0 +1,2 @@
+# The build is git-ignored, but it ships with the package.
+!build

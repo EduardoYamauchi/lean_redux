@@ -46,7 +46,34 @@ jobs:
       - run: flutter analyze --fatal-infos --fatal-warnings
       - name: Every runtime package comes with the Flutter SDK
         run: flutter pub deps --json | dart run tool/check_dependencies.dart
-      - run: flutter pub publish --dry-run
+
+  # The DevTools extension is a separate Flutter web app. Its build ships inside
+  # the package, so the publish dry run runs here, once the build exists.
+  devtools-extension:
+    name: DevTools extension and publish dry run
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: devtools_extension
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Flutter 3.44.0
+        working-directory: .
+        run: |
+          git clone --depth 1 --branch 3.44.0 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze --fatal-infos --fatal-warnings
+      - run: flutter test
+      - name: Build into extension/devtools/build
+        working-directory: .
+        run: bash tool/build_devtools_extension.sh
+      - name: Publish dry run, with the extension build in place
+        working-directory: .
+        run: flutter pub get && flutter pub publish --dry-run
 
   pub-points:
     name: pub.dev score

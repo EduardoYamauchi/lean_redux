@@ -1,3 +1,14 @@
+## Unreleased
+
+A lean_redux tab in Flutter DevTools.
+
+* It lists every dispatched action with its duration and error, and shows the state
+  after each one with the changed fields highlighted. It reads the fields of any state
+  class through the VM service, so it needs no `toString`, `Diagnosticable` or `toJson`.
+* The store talks to it through `dart:developer` only, and stays silent until the tab
+  connects. Release builds leave it out.
+* The package archive grows to about 7 MB, because it carries the compiled extension.
+
 ## 2.1.0
 
 See the state in the Flutter inspector.

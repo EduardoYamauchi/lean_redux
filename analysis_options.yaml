@@ -35,6 +35,8 @@ analyzer:
     - 'lib/src/http/**'
     # A separate package, analyzed by its own CI job after its own pub get.
     - 'benchmark/**'
+    # The DevTools extension, a separate Flutter web app with its own CI job.
+    - 'devtools_extension/**'
 
 # https://github.com/dart-lang/linter/blob/master/example/all.yaml
 linter:

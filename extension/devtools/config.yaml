@@ -1,0 +1,5 @@
+name: lean_redux
+issueTracker: https://github.com/EduardoYamauchi/lean_redux/issues
+version: 1.0.0
+materialIconCodePoint: '0xe044'
+requiresConnection: true

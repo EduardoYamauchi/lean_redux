@@ -415,6 +415,25 @@ class AppState with Diagnosticable {
 
 The inspector reads these values only when you look, and release builds skip them.
 
+## DevTools
+
+lean_redux adds a **lean_redux** tab to Flutter DevTools. Run your app in debug mode, open
+DevTools, and enable the extension the first time it asks.
+
+- The action list shows every dispatch as it happens, newest first, with its duration
+  and whether it failed. An error that `wrapError` swallowed gets a warning icon.
+- Select an action to see its error and the state after it, with the fields it changed
+  highlighted and open. Async actions show only what their own reducer changed.
+- **Current state** shows the store as it is now. With more than one store, pick it at
+  the top.
+
+Any state class works. Fields come from the VM service, so the tab does not need a
+`toString`, `Diagnosticable` or `toJson`.
+
+With the tab closed, each dispatch costs the app two static checks. With it open, each
+action sends two small events, and every store keeps its last 200 states so you can open
+any of them. Release builds leave all of it out.
+
 ## Persistence
 
 Give the store a `Persistor` and it saves the state as it changes, at most once every
@@ -550,9 +569,17 @@ git tag v1.2.3 && git push origin v1.2.3
 The images in `doc/images` are rendered from the HTML in `doc/images/src` with
 `tool/render_images.sh`.
 
+The DevTools extension lives in [`devtools_extension`](devtools_extension). Its build is
+not in git. To try it in a local app, build it into `extension/devtools/build`:
+
+```bash
+bash tool/build_devtools_extension.sh
+```
+
 The [publish workflow](.github/workflows/publish.yml) checks that the tag matches
-`pubspec.yaml` and publishes to pub.dev. It holds no secret: pub.dev trusts a
-short-lived GitHub token that only this repository can get for a version tag.
+`pubspec.yaml`, builds the extension and publishes to pub.dev, so the provenance covers
+the extension too. It holds no secret: pub.dev trusts a short-lived GitHub token that only
+this repository can get for a version tag.
 
 ## Contributing
 
