@@ -9,6 +9,18 @@ A lean_redux tab in Flutter DevTools.
   connects. Release builds leave it out.
 * The package archive grows to about 7 MB, because it carries the compiled extension.
 
+A new example app, and a skill for coding agents.
+
+* `example` is now one complete app, a task list, in place of the 18 small examples
+  that came from async_redux. It uses async actions, `isWaiting` and `exceptionFor`,
+  `UserException`, `wrapError` and `GlobalWrapError`, the `Retry`, `Throttle`,
+  `Debounce`, `NonReentrant`, `OptimisticUpdate` and `CheckInternet` mixins, `Event`,
+  `NavigateAction`, a `Persistor` and the store's environment, with 25 tests. CI runs
+  them.
+* `skill/lean-redux` is an Agent Skill that teaches coding agents to write lean_redux
+  code: the rules, the connector pattern, the mixins and testing. See "Using an AI
+  agent" in the README.
+
 ## 2.1.0
 
 See the state in the Flutter inspector.

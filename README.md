@@ -265,6 +265,24 @@ The widget rebuilds only when a field listed in `equals` changes. `isWaiting` an
 extra fields in your state. `CounterWidget` knows nothing about Redux, so you can test
 and reuse it with plain values.
 
+For a whole app, see [`example`](example): a task list with loading and error states,
+retries, optimistic updates, search, navigation, persistence and tests. Its README maps
+each feature to the file that uses it.
+
+### Using an AI agent
+
+The package ships an [Agent Skill](https://agentskills.io) in
+[`skill/lean-redux`](skill/lean-redux). It teaches coding agents the rules above, the
+mixins and how to test, so they don't reach for async_redux APIs that lean_redux
+dropped. For Claude Code, copy it into your project:
+
+```bash
+mkdir -p .claude/skills
+cp -R ~/.pub-cache/hosted/pub.dev/lean_redux-<version>/skill/lean-redux .claude/skills/
+```
+
+Other agents that read Agent Skills take the same folder.
+
 ## Why lean_redux
 
 **One way to change the state.** Widgets get data and callbacks from a view model, and
