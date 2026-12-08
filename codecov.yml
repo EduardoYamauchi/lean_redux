@@ -1,0 +1,9 @@
+# Codecov settings. The coverage floor is enforced by tool/check_coverage.dart in
+# CI, so Codecov only reports.
+coverage:
+  status:
+    project:
+      default:
+        target: 99%
+    patch: off
+comment: false

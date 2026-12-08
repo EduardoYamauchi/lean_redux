@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<!-- Source of doc/images/state_flow.png. Render with tool/render_images.sh. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1280px; height: 560px; background: transparent; }
+  body {
+    font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    position: relative; width: 1280px; height: 560px; border-radius: 28px; overflow: hidden;
+    background:
+      radial-gradient(800px 400px at 50% 110%, rgba(245,184,61,0.10), transparent 60%),
+      linear-gradient(135deg, #0A1628 0%, #0C223D 100%);
+  }
+  svg { position: absolute; inset: 0; }
+  .node {
+    position: absolute; width: 280px; height: 132px; padding: 20px 22px;
+    border-radius: 18px; background: #11294A; border: 1px solid rgba(255,255,255,0.10);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  .node::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
+    border-radius: 18px 0 0 18px; background: var(--c);
+  }
+  .title { font-size: 25px; font-weight: 750; color: var(--c); letter-spacing: -0.3px; }
+  .code { font-family: "SF Mono", Menlo, monospace; font-size: 15px; color: #7F93AB; margin-top: 2px; }
+  .desc { font-size: 16px; color: #C3D1E1; margin-top: 10px; line-height: 1.35; }
+  .label {
+    position: absolute; transform: translate(-50%, -50%);
+    font-family: "SF Mono", Menlo, monospace; font-size: 15px; color: #DCE6F2;
+    background: #0B1B31; border: 1px solid rgba(255,255,255,0.14);
+    padding: 5px 11px; border-radius: 999px; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <svg width="1280" height="560" viewBox="0 0 1280 560">
+    <defs>
+      <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#6F8DB0"/>
+      </marker>
+    </defs>
+    <g fill="none" stroke="#6F8DB0" stroke-width="2.5" marker-end="url(#a)">
+      <path d="M342 126 L494 126"/>
+      <path d="M782 126 L934 126"/>
+      <path d="M1080 194 C1080 330, 980 436, 790 436"/>
+      <path d="M494 436 C300 436, 200 330, 200 200"/>
+    </g>
+  </svg>
+
+  <div class="node" style="--c:#13B9FD; left:60px; top:60px">
+    <div class="title">State</div>
+    <div class="code">AppState</div>
+    <div class="desc">Immutable. The store holds it.</div>
+  </div>
+  <div class="node" style="--c:#B69CFF; left:500px; top:60px">
+    <div class="title">View model</div>
+    <div class="code">_Factory &rarr; _Vm</div>
+    <div class="desc">Reads the state. Builds data and callbacks.</div>
+  </div>
+  <div class="node" style="--c:#3FD07A; left:940px; top:60px">
+    <div class="title">Dumb widget</div>
+    <div class="code">CounterWidget</div>
+    <div class="desc">Shows the data. Calls the callbacks.</div>
+  </div>
+  <div class="node" style="--c:#F5B83D; left:500px; top:370px">
+    <div class="title">Action</div>
+    <div class="code">IncrementAction</div>
+    <div class="desc">Sync or async. The only way to change the state.</div>
+  </div>
+
+  <div class="label" style="left:418px; top:96px">StoreConnector</div>
+  <div class="label" style="left:858px; top:96px">data + callbacks</div>
+  <div class="label" style="left:1040px; top:372px">onTap &rarr; dispatch</div>
+  <div class="label" style="left:236px; top:372px">reduce() &rarr; new state</div>
+</div>
+</body>
+</html>

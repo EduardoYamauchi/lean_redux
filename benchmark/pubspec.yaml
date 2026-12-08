@@ -1,0 +1,22 @@
+name: lean_redux_benchmark
+description: Compares lean_redux with other state management libraries.
+publish_to: none
+
+environment:
+  sdk: ">=3.10.0 <4.0.0"
+
+# The libraries compared here are dependencies of this separate package only.
+# They never reach lean_redux or the apps that use it.
+dependencies:
+  flutter:
+    sdk: flutter
+  lean_redux:
+    path: ..
+
+dev_dependencies:
+  async_redux: ^29.3.2
+  bloc: ^9.2.2
+  flutter_test:
+    sdk: flutter
+  redux: ^5.0.0
+  riverpod: ^3.5.0

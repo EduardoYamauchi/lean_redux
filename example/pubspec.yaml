@@ -1,0 +1,22 @@
+name: example
+description: Examples for lean_redux.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.10.0 <4.0.0"
+  flutter: ">=3.38.1"
+
+dependencies:
+  lean_redux:
+    path: ../
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  test: ^1.16.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

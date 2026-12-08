@@ -1,0 +1,86 @@
+## 1.1.0
+
+Faster dispatch, with the same action lifecycle and the same public API.
+
+* Sync actions update the state about 1.6 times as fast as async_redux 29.3.2, and
+  async actions about 1.35 times. On the benchmark machine, 43,000 sync updates or
+  9,200 async updates fit in one 120 FPS frame.
+* The store works out once per action type whether `before`, `reduce` and `wrapReduce`
+  are sync or async, instead of checking on every dispatch.
+* Async actions chain their futures by hand instead of running in an `async` function,
+  with the same order of `before`, `reduce`, `after`, error handling and observers.
+* `dispatchAndWait` returns the future of an async action directly.
+* No work for `waitCondition`, `isWaiting` and `isFailed` when nothing is waiting.
+* Actions that finish without errors share their `ActionStatus` objects. The
+  `ActionStatus` constructor is now `const`.
+* The benchmark compares with async_redux, and runs its timed loop in the root zone.
+* Versions 1.0.0 and 1.0.1 are retracted. Use 1.1.0.
+
+## 1.0.1
+
+* Docs: the README shows the state flow as a diagram, and a header image replaces the
+  badges that GitHub's image proxy failed to load.
+* The package passes the `lints` core rules that pub.dev checks: braces in every `if`,
+  type annotations on private helpers, and backticks around generic types in doc
+  comments. Public names did not change.
+* Examples: links point to this repository, and the test file is
+  `main_before_and_after_state_test.dart`.
+* New versions are published to pub.dev by GitHub Actions when a version tag is pushed.
+
+## 1.0.0
+
+First version of lean_redux, based on async_redux 25.4.0 by Marcelo Glasberg.
+For the history before it, see the
+[async_redux changelog](https://pub.dev/packages/async_redux/changelog).
+
+* One way to use it: state, view model, dumb widget. A `StoreConnector` builds the view
+  model with a `VmFactory`, the widget gets data and callbacks, and only actions change
+  the state.
+* Breaking: removed the `BuildContext` extensions (`context.dispatch`, `context.state`,
+  `getState`, `isWaiting`, `isFailed`, `exceptionFor`, `clearExceptionFor` and the other
+  dispatch variants) and the static methods of `StoreProvider` (`state`, `dispatch` and
+  its variants, `waitCondition`, `waitAllActions`, `isWaiting`, `isFailed`,
+  `exceptionFor`, `clearExceptionFor`, `backdoorInheritedWidget` and
+  `backdoorStaticGlobal`). `StoreProvider` only gives the store to `StoreConnector`s.
+  Read the state and dispatch in a `VmFactory` instead.
+* Breaking: every action class name must end with `Action`. In debug mode, `dispatch`
+  fails with an `AssertionError` that names the class to rename.
+* Breaking: `Store.defineState` and `StoreTester.defineState` are `@visibleForTesting`.
+* Breaking: requires Dart 3.10 and Flutter 3.38.1 or newer.
+* The only dependencies are `flutter` and `meta`. Removed `async_redux_core`,
+  `connectivity_plus`, `fast_immutable_collections`, `file`, `logging`, `path`,
+  `path_provider`, `weak_map` and `collection`. Runtime packages went from 52 to 7.
+* Breaking: internet mixins use `Store.internetChecker`, and `checkConnectivity()` became
+  `hasInternet()`.
+* Breaking: `LocalPersist.setBaseDirectory` replaces the `path_provider` based helpers
+  and `setFileSystem`.
+* Breaking: `UserException` translations use `translateCode` and `defaultJoinString`.
+  `setLocale` and `codeTranslations` were removed.
+* Breaking: `AdvancedUserException.props` is a `Map`. `Log` takes an `output` function.
+  `Store.immutableCollectionEquality` was removed.
+* Breaking: removed the APIs 25.4.0 marked as deprecated: `dispatchAsync`, `wrapError` on
+  the store, the `WrapError` class, `ActionStatus.isBeforeDone`, `isReduceDone`,
+  `isAfterDone` and `isFinished`, and `widget` in view models.
+* Breaking: `LocalPersist.maxJsonSize` is 65535, the most the 2-byte size header holds.
+* Fix: `ConnectionException` message when there is no host, and its `noDialog` getter.
+* Fix: `LocalPersist` and `LocalJsonPersist` no longer throw when the file disappears
+  during `load`, `delete` or `length`, and an object of 65536 bytes is rejected instead
+  of being written corrupted.
+* Fix: the vendored `WeakMap.get` and `getOrThrow` behave as documented for missing keys.
+* Fix: `exceptionFor` and `isFailed` check every item of a list, accept an action, and
+  no longer throw synchronously for an invalid item.
+* Fix: `WaitAction` with a `delay` changes the state after the delay. Before, it never
+  did.
+* Fix: `DevelopmentErrorObserver` puts errors in the queue with a typed store.
+* Fix: `UserExceptionAction` keeps its `onOk` and `onCancel` callbacks.
+* Fix: `Event.consumeFrom` and `Event.from` reach the second event when the first is
+  spent, also for events without a type.
+* Fix: `StoreConnector` with a `converter` no longer rebuilds from a state that
+  `shouldUpdateModel` rejected.
+* Fix: `PersistorPrinterDecorator` prints the new state.
+* Docs: the order of `WrapReduce` and the action's `wrapReduce`, the default of
+  `showCupertinoDialogSuper`, and `TestInfo.processedError` now match the code.
+* Tests: line coverage of `lib/` is above 99%, and CI enforces it. The persistence
+  tests now run on every OS and in CI. Added tests for the internet
+  mixins, `OptimisticUpdate`, `Log` and the vendored `weak_map`, and ported the
+  `UserException` tests from `async_redux_core`.

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- Source of doc/images/header.png. Render with tool/render_images.sh. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1280px; height: 420px; background: transparent; }
+  body {
+    font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    position: relative; overflow: hidden;
+    width: 1280px; height: 420px; border-radius: 28px;
+    padding: 52px 60px;
+    background:
+      radial-gradient(900px 420px at 100% 0%, rgba(19,185,253,0.22), transparent 60%),
+      radial-gradient(700px 380px at 0% 100%, rgba(1,117,194,0.30), transparent 60%),
+      linear-gradient(135deg, #0A1628 0%, #0C223D 100%);
+    color: #E6EEF7;
+  }
+  .grid {
+    position: absolute; inset: 0; opacity: 0.07;
+    background-image:
+      linear-gradient(#fff 1px, transparent 1px),
+      linear-gradient(90deg, #fff 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: linear-gradient(90deg, transparent, #000 60%);
+  }
+  .pill {
+    display: inline-block; font-size: 15px; font-weight: 600; letter-spacing: 0.4px;
+    color: #7FD6FF; padding: 6px 14px; border-radius: 999px;
+    background: rgba(19,185,253,0.12); border: 1px solid rgba(19,185,253,0.35);
+  }
+  h1 { font-size: 76px; font-weight: 800; letter-spacing: -2px; margin-top: 18px; line-height: 1; }
+  h1 .accent { color: #13B9FD; }
+  .slogan { font-size: 23px; color: #A9BBD0; margin-top: 16px; }
+  .stats { position: absolute; left: 60px; right: 60px; bottom: 48px; display: flex; gap: 18px; }
+  .stat {
+    flex: 1; padding: 18px 22px; border-radius: 18px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10);
+  }
+  .num { font-size: 40px; font-weight: 800; letter-spacing: -1px; }
+  .num.c1 { color: #3FD07A; } .num.c2 { color: #13B9FD; }
+  .num.c3 { color: #F5B83D; } .num.c4 { color: #B69CFF; }
+  .lbl { font-size: 16px; color: #A9BBD0; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="grid"></div>
+  <span class="pill">Redux for Flutter</span>
+  <h1>lean<span class="accent">_redux</span></h1>
+  <p class="slogan">Minimal, secure and tested code. Fast, and free of dependency problems.</p>
+  <div class="stats">
+    <div class="stat"><div class="num c1">1</div><div class="lbl">package added to your app</div></div>
+    <div class="stat"><div class="num c2">99%+</div><div class="lbl">line coverage, enforced in CI</div></div>
+    <div class="stat"><div class="num c3">43k</div><div class="lbl">actions per 120 FPS frame</div></div>
+    <div class="stat"><div class="num c4">6</div><div class="lbl">platforms, Dart 3.10+</div></div>
+  </div>
+</div>
+</body>
+</html>

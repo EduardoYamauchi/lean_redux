@@ -1,0 +1,139 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Every job installs Flutter straight from the official repository at a fixed
+# tag. 3.38.1 (Dart 3.10.0) is the oldest version pubspec.yaml allows, 3.44.0 the current one.
+# Actions are pinned by commit hash, so a moved tag cannot change what runs.
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Flutter 3.44.0
+        run: |
+          git clone --depth 1 --branch 3.44.0 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      # Vendored code stays as upstream wrote it.
+      - run: >-
+          dart format --output=none --set-exit-if-changed
+          $(git ls-files 'lib/*.dart' 'test/*.dart' 'tool/*.dart' 'benchmark/*.dart' | grep -v /vendor/)
+
+  analyze:
+    name: Analyze and dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Flutter 3.44.0
+        run: |
+          git clone --depth 1 --branch 3.44.0 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: flutter analyze --fatal-infos --fatal-warnings
+      - name: Every runtime package comes with the Flutter SDK
+        run: flutter pub deps --json | dart run tool/check_dependencies.dart
+      - run: flutter pub publish --dry-run
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Codecov checks a short-lived GitHub OIDC token, so no secret is stored.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Flutter 3.44.0
+        run: |
+          git clone --depth 1 --branch 3.44.0 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: flutter test --coverage
+      - name: Require 99% line coverage of lib/
+        run: dart run tool/check_coverage.dart 99
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lcov
+          path: coverage/lcov.info
+      # The 99% floor above is what fails the build. Codecov shows the report.
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: coverage/lcov.info
+          disable_search: true
+          use_oidc: true
+
+  test:
+    name: Test (${{ matrix.os }}, Flutter ${{ matrix.flutter }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        flutter: ['3.44.0']
+        include:
+          - os: ubuntu-latest
+            flutter: '3.38.1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Flutter
+        shell: bash
+        run: |
+          git clone --depth 1 --branch "${{ matrix.flutter }}" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: flutter test
+
+  web:
+    name: Test (Chrome)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Flutter 3.44.0
+        run: |
+          git clone --depth 1 --branch 3.44.0 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      # The web internet checker only exists when compiled for the browser.
+      - run: flutter test --platform chrome test/web
+
+  benchmark:
+    name: Benchmarks (informational)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Flutter 3.44.0
+        run: |
+          git clone --depth 1 --branch 3.44.0 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+        working-directory: benchmark
+      - run: flutter analyze --fatal-infos
+        working-directory: benchmark
+      # A shared runner is noisy: the numbers go to the run summary, and only
+      # a crash fails the job.
+      - name: State update speed
+        working-directory: benchmark
+        run: flutter test test/dispatch_benchmark_test.dart | grep '^|' | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Packages each library adds to an app
+        run: dart run benchmark/tool/dependency_footprint.dart | tee -a "$GITHUB_STEP_SUMMARY"
