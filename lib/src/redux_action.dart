@@ -16,6 +16,13 @@ abstract class ReduxAction<St> {
   ActionStatus _status = const ActionStatus();
   bool _completedFuture = false;
 
+  /// Set when the store already ran [after], while processing an error.
+  bool _afterWasRun = false;
+
+  /// The store's in-progress set this action is in, and its position there.
+  Object? _inProgressIn;
+  int _inProgressIndex = 0;
+
   void setStore(Store<St> store) {
     _store = store;
     _initialState = _store.state;
@@ -527,8 +534,7 @@ abstract class ReduxAction<St> {
   /// How this action's class declares `before`, `reduce` and `wrapReduce`.
   /// That depends only on the class, so it is worked out once per action type
   /// and then reused by every dispatch.
-  _ActionShape get _shape =>
-      _shapeOrNull ??= (_actionShapes[runtimeType] ??= _computeShape());
+  _ActionShape get _shape => _shapeOrNull ??= _lookupShape(this);
 
   _ActionShape _computeShape() {
     final wrapReduceIsSync = wrapReduce is St? Function(Reducer<St>);

@@ -8,15 +8,15 @@ environment:
 # The libraries compared here are dependencies of this separate package only.
 # They never reach lean_redux or the apps that use it.
 dependencies:
+  async_redux: ^29.3.2
+  bloc: ^9.2.2
   flutter:
     sdk: flutter
   lean_redux:
     path: ..
-
-dev_dependencies:
-  async_redux: ^29.3.2
-  bloc: ^9.2.2
-  flutter_test:
-    sdk: flutter
   redux: ^5.0.0
   riverpod: ^3.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

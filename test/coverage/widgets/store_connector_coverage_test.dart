@@ -601,11 +601,72 @@ void main() {
         );
 
         store.dispatch(SetValueAction(5));
+        // Lets the store notify the connector, without rebuilding the widget.
+        await Future<void>.value();
         store.dispatch(SetValueAction(200));
         await tester.pumpAndSettle();
 
         expect(store.state, 200);
         expect(find.text('5'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'with vm, when another listener changes the state to an invalid one '
+      'before the connector is notified, the model uses the notified state',
+      (tester) async {
+        final store = Store<int>(initialState: 0);
+        // Subscribed before the connector, so it runs first.
+        store.onChange.listen((state) {
+          if (state == 5) store.dispatch(SetValueAction(200));
+        });
+
+        await tester.pumpWidget(
+          wrap(
+            store,
+            StoreConnector<int, ValueVm>(
+              vm: () => ValueFactory(),
+              shouldUpdateModel: (state) => state < 100,
+              builder: (context, vm) => Text('${vm.value}'),
+            ),
+          ),
+        );
+
+        store.dispatch(SetValueAction(5));
+        await tester.pumpAndSettle();
+
+        expect(store.state, 200);
+        expect(find.text('5'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'with vm, changes in the same microtask reach the connector as one '
+      'notification, with the latest state',
+      (tester) async {
+        final store = Store<int>(initialState: 0);
+        final notified = <int>[];
+        store.onChange.listen(notified.add);
+
+        await tester.pumpWidget(
+          wrap(
+            store,
+            StoreConnector<int, ValueVm>(
+              vm: () => ValueFactory(),
+              shouldUpdateModel: (state) => state < 100,
+              builder: (context, vm) => Text('${vm.value}'),
+            ),
+          ),
+        );
+
+        // The valid state 5 is never notified: the connector only gets 200.
+        store.dispatch(SetValueAction(5));
+        store.dispatch(SetValueAction(200));
+        await tester.pumpAndSettle();
+
+        expect(store.state, 200);
+        expect(notified, [200]);
+        expect(find.text('0'), findsOneWidget);
       },
     );
 

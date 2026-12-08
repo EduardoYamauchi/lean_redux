@@ -34,8 +34,8 @@ If you are moving an app from async_redux 25.4.0, these are the differences.
 **Speed.** The action lifecycle is the same: `before`, `reduce`, `after`, `wrapReduce`,
 error handling, observers, `isWaiting` and `isFailed` run in the same order. The store
 works out once per action type whether the action is sync or async, skips work nobody
-is waiting for, and chains the futures of async actions by hand. The README benchmarks
-compare it with the latest async_redux.
+is waiting for, and chains the futures of async actions by hand. See the README
+benchmarks.
 
 **Dependencies.** Only `flutter` and `meta`. The runtime packages went from 52 to 7, and
 those 7 come with the Flutter SDK.

@@ -1,6 +1,6 @@
 <p align="center">
   <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/header.png" width="100%"
-       alt="lean_redux. Minimal, secure and tested code. Fast, and free of dependency problems. 1 package added to your app, 99%+ line coverage enforced in CI, 43k actions per 120 FPS frame, 6 platforms, Dart 3.10+.">
+       alt="lean_redux. Minimal, secure and tested code. Fast, and free of dependency problems. 1 package added to your app, 99%+ line coverage enforced in CI, 93k actions per 120 FPS frame, 6 platforms, Dart 3.10+.">
 </p>
 
 <p align="center">
@@ -49,7 +49,7 @@ Or add it to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  lean_redux: ^1.1.0
+  lean_redux: ^2.0.0
 ```
 
 ```dart
@@ -396,25 +396,9 @@ These are facts you can check. Each one links to its evidence.
 
 ### Dependency footprint
 
-Every package in your app is code you trust. This is how many packages each library
-adds to a new Flutter app, counting the library itself, on top of what the Flutter SDK
-already brings. Fewer is better.
-
-| Library | Version | Packages added |
-|---|---|---|
-| lean_redux | 1.1.0 | 1 |
-| flutter_redux | 0.10.0 | 2 |
-| provider | 6.1.5+1 | 2 |
-| get | 4.7.3 | 2 |
-| signals_flutter | 7.1.0 | 3 |
-| flutter_bloc | 9.1.2 | 4 |
-| flutter_mobx | 2.3.0 | 4 |
-| flutter_riverpod | 3.5.0 | 28 |
-| async_redux | 29.3.2 | 45 |
-
-flutter_redux and flutter_mobx are counted together with redux and mobx, which you
-need to use them. flutter_riverpod 3.5.0 depends on `flutter_test`, which brings the
-test framework along. Measured on 2026-12-08 with Flutter 3.44.0. Run it yourself:
+Every package in your app is code you trust. lean_redux adds one package to a new
+Flutter app: itself. Its only dependencies are `flutter` and `meta`, and the Flutter SDK
+already brings `meta`. Check it yourself:
 
 ```bash
 dart run benchmark/tool/dependency_footprint.dart
@@ -422,38 +406,31 @@ dart run benchmark/tool/dependency_footprint.dart
 
 ### Speed
 
-**Built for 120 FPS.** A frame at 120 FPS lasts 8.3 ms. In that time lean_redux can run
-43,000 sync actions, or 9,200 async ones that each wait on the event loop. A busy screen
-dispatches a handful of actions per frame, so the store never gets in the way of the
-frame. Your app spends its frames drawing.
+**Built for 120 FPS.** A frame at 120 FPS lasts 8.3 ms. In a release build, lean_redux
+runs 93,000 sync actions in that time, or 14,000 async ones that each wait on the event
+loop. A busy screen dispatches a handful of actions per frame, so the store never gets
+in the way of the frame. Your app spends its frames drawing.
 
-It keeps the action lifecycle of async_redux and runs it faster: about 1.6 times as many
-sync updates per frame as async_redux 29.3.2, and 1.35 times as many async ones.
+| Update | Time | Per second | Per 120 FPS frame |
+|---|---|---|---|
+| Sync action | 89 ns | 11,000,000 | 93,000 |
+| Async action | 585 ns | 1,700,000 | 14,000 |
 
-Each lean_redux update does more than a bare state change: it records the action's
-status, so view models can ask `isWaiting` and `isFailed` without extra fields in your
-state, and it runs `before`, `after`, error handling and the action observers.
+Each update does more than a bare state change: it records the action's status, so view
+models can ask `isWaiting` and `isFailed` without extra fields in your state, and it runs
+`before`, `after`, error handling and the action observers. One listener is attached,
+and each number is the median of 7 rounds.
 
-Updates that fit in one 120 FPS frame, with one listener attached, median of 7 rounds.
-Higher is better:
+Measured with lean_redux 2.0.0 in a release build (compiled ahead of time), on an Apple
+M2 Max with macOS 27.2.1, Flutter 3.44.0 and Dart 3.12.0, on 2026-12-08. Run it
+yourself on a Mac with Apple silicon:
 
-| Library | Sync updates per frame | Async updates per frame |
-|---|---|---|
-| **lean_redux 1.1.0** | **43,000** | **9,200** |
-| async_redux 29.3.2 | 27,000 | 6,800 |
-| redux 5.0.0 | 410,000 | 20,000 |
-| bloc (Cubit) 9.2.2 | 470,000 | 20,000 |
-| riverpod (Notifier) 3.5.0 | 5,600 | 3,700 |
-| ValueNotifier | 480,000 | 24,000 |
+```bash
+benchmark/tool/run_aot_benchmark.sh
+```
 
-Every library in the table runs at 120 FPS with room to spare. The benchmark prints the
-time per update too.
-
-Measured on an Apple M2 Max with macOS 27.2.1, Flutter 3.44.0 and Dart 3.12.0, on
-2026-12-08. The benchmark runs under `flutter test`, in JIT mode, so compare the rows
-with each other rather than with a release build. The timed loop runs in the root zone,
-as app code does, because the test zone adds about 2 µs to every `await`. CI runs it on every push. Run it
-yourself:
+CI runs the same benchmark on every push with `flutter test`, in JIT mode with asserts
+on, like a debug build. Those numbers are slower than a release build:
 
 ```bash
 cd benchmark

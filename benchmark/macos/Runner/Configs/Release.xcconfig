@@ -1,0 +1,7 @@
+#include "../../Flutter/Flutter-Release.xcconfig"
+#include "Warnings.xcconfig"
+
+
+// Build for Apple silicon only. With Xcode 27, `lipo -verify_arch` takes a
+// single architecture, so the universal build fails in flutter_tools 3.44.
+ARCHS = arm64

@@ -1,3 +1,25 @@
+## 2.0.0
+
+Faster dispatch. Sync actions take about half the time of 1.1.0 in a release build.
+The action lifecycle and the public API are the same, but two things you can observe
+changed. Most apps need no change. If your code reads `onChange` and expects one event
+per action, or compares `stateTimestamp` between actions of the same burst, read the
+first two items.
+
+* `onChange` now batches. Changes in the same microtask emit one event with the latest
+  state, so a burst of actions rebuilds each `StoreConnector` once. Pass
+  `syncStream: true` to the `Store` to get every change right away, as before.
+* `stateTimestamp` is now read once per microtask. Changes in the same burst share it.
+* In a release build on an Apple M2 Max, a sync action takes 89 ns (189 ns in 1.1.0)
+  and an async action 585 ns (667 ns). That is 93,000 sync actions or 14,000 async ones
+  in a 120 FPS frame.
+* `actionsInProgress` no longer hashes. Each action keeps its slot in a buffer that
+  never shrinks, so running one action at a time does not allocate.
+* No test info snapshots when nothing listens to them.
+* The async path no longer allocates closures it doesn't use.
+* The benchmark runs as a macOS release app with `benchmark/tool/run_aot_benchmark.sh`,
+  and the README shows lean_redux numbers only.
+
 ## 1.1.0
 
 Faster dispatch, with the same action lifecycle and the same public API.
