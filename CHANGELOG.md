@@ -1,4 +1,4 @@
-## Unreleased
+## 2.2.0-dev.1
 
 A lean_redux tab in Flutter DevTools.
 
