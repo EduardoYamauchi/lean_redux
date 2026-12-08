@@ -18,7 +18,6 @@
   <a href="#project-signals"><img src="https://img.shields.io/badge/provenance-signed%2C%20SLSA-2ea043" alt="provenance: signed, SLSA"></a>
   <a href="#project-signals"><img src="https://img.shields.io/badge/platforms-iOS%20%7C%20Android%20%7C%20Web%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-0175c2" alt="platforms: iOS, Android, Web, macOS, Windows, Linux"></a>
   <a href="#speed"><img src="https://img.shields.io/badge/release%20build-93k%20actions%20per%20frame-0175c2" alt="release build: 93k actions per frame"></a>
-  <a href="https://github.com/EduardoYamauchi/lean_redux/blob/main/SECURITY.md"><img src="https://img.shields.io/badge/independent%20audit-none%20yet-bf8700" alt="independent audit: none yet"></a>
 </p>
 
 <p align="center">
@@ -406,7 +405,6 @@ These are facts you can check. Each one links to its evidence.
 | pub.dev score | 160 of 160 pub points. CI runs pana, the tool pub.dev uses, on the latest stable Flutter and fails below 160 | [CI pub.dev score job](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
 | Supply chain | Every GitHub Action is pinned to a commit hash and kept current by Dependabot. CI installs Flutter from the official repository at a fixed tag, except the pub.dev score job, which tracks the latest stable on purpose | [`.github`](.github) |
 | Signed releases | Releases are published from CI with a short-lived token, no stored secret. Each archive on pub.dev, from 2.0.1 on, has a signed SLSA build provenance. Download `https://pub.dev/api/archives/lean_redux-<version>.tar.gz` and run `gh attestation verify lean_redux-<version>.tar.gz --repo EduardoYamauchi/lean_redux` | [`publish.yml`](.github/workflows/publish.yml), [attestations](https://github.com/EduardoYamauchi/lean_redux/attestations) |
-| Independent audit | None yet. The code is small enough to read, and the security policy says how to report a problem | [SECURITY.md](SECURITY.md) |
 | Repository health | OpenSSF Scorecard runs weekly and on every push | [Scorecard report](https://securityscorecards.dev/viewer/?uri=github.com/EduardoYamauchi/lean_redux) |
 | Vulnerability reports | Report privately, not in a public issue | [SECURITY.md](SECURITY.md) |
 | Benchmarks | Anyone can run them, and CI runs them on every push | [`benchmark/`](benchmark) |

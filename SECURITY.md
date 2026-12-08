@@ -24,10 +24,6 @@ In scope:
 Files written by `LocalPersist` are not encrypted. Do not store secrets in
 them; use the platform keychain or keystore for that.
 
-## Audits
-
-lean_redux has not had an independent security audit yet.
-
 ## Verifying a release
 
 Every version from 2.0.1 on is published from CI, and its archive on pub.dev has a
