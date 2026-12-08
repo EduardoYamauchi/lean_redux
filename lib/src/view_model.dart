@@ -5,7 +5,7 @@
 
 library lean_redux_view_model;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:lean_redux/lean_redux.dart';
 
 /// Each state passed in the [Vm.equals] parameter in the in view-model will be

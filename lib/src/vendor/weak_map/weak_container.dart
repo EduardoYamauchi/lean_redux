@@ -26,9 +26,9 @@ class WeakContainer {
   bool _isNull;
 
   WeakContainer(Object? value)
-      : _expando = _allowedInExpando(value) ? _createExpando(value!) : null,
-        _value = _allowedInExpando(value) ? null : value,
-        _isNull = (value == null);
+    : _expando = _allowedInExpando(value) ? _createExpando(value!) : null,
+      _value = _allowedInExpando(value) ? null : value,
+      _isNull = (value == null);
 
   bool contains(Object? value) {
     if (value == null) {

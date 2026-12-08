@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
@@ -51,6 +50,8 @@ Future<Store<int>> pumpApp(
   return store;
 }
 
+final dialogTitle = find.text('Title text');
+
 /// Records the calls to the onOk and onCancel callbacks.
 class Callbacks {
   final List<String> calls = [];
@@ -71,7 +72,7 @@ void main() {
       store.dispatch(FailAction(onOk: callbacks.onOk));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(dialogTitle, findsOneWidget);
       expect(find.text('Title text'), findsOneWidget);
       expect(find.text('Content'), findsOneWidget);
       expect(find.text('OK'), findsOneWidget);
@@ -80,7 +81,7 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(dialogTitle, findsNothing);
       expect(callbacks.calls, ['ok']);
     });
 
@@ -102,7 +103,7 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(dialogTitle, findsNothing);
       expect(callbacks.calls, ['ok']);
     });
 
@@ -118,7 +119,7 @@ void main() {
       await tester.tap(find.text('CANCEL'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(dialogTitle, findsNothing);
       expect(callbacks.calls, ['cancel']);
     });
 
@@ -134,7 +135,7 @@ void main() {
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(dialogTitle, findsNothing);
       expect(callbacks.calls, ['ok']);
     });
 
@@ -152,7 +153,7 @@ void main() {
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(dialogTitle, findsNothing);
       expect(callbacks.calls, ['cancel']);
     });
 
@@ -183,8 +184,7 @@ void main() {
         store.dispatch(FailAction(onOk: callbacks.onOk));
         await tester.pumpAndSettle();
 
-        expect(find.byType(CupertinoAlertDialog), findsOneWidget);
-        expect(find.byType(AlertDialog), findsNothing);
+        expect(dialogTitle, findsOneWidget);
         expect(find.text('Title text'), findsOneWidget);
         expect(find.text('Content'), findsOneWidget);
         expect(find.text('CANCEL'), findsNothing);
@@ -192,7 +192,7 @@ void main() {
         await tester.tap(find.text('OK'));
         await tester.pumpAndSettle();
 
-        expect(find.byType(CupertinoAlertDialog), findsNothing);
+        expect(dialogTitle, findsNothing);
         expect(callbacks.calls, ['ok']);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
@@ -216,7 +216,7 @@ void main() {
         await tester.tap(find.text('CANCEL'));
         await tester.pumpAndSettle();
 
-        expect(find.byType(CupertinoAlertDialog), findsNothing);
+        expect(dialogTitle, findsNothing);
         expect(callbacks.calls, ['cancel']);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
@@ -234,7 +234,7 @@ void main() {
         await tester.tapAt(const Offset(5, 5));
         await tester.pumpAndSettle();
 
-        expect(find.byType(CupertinoAlertDialog), findsNothing);
+        expect(dialogTitle, findsNothing);
         expect(callbacks.calls, ['ok']);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
@@ -254,10 +254,96 @@ void main() {
         await tester.tapAt(const Offset(5, 5));
         await tester.pumpAndSettle();
 
-        expect(find.byType(CupertinoAlertDialog), findsNothing);
+        expect(dialogTitle, findsNothing);
         expect(callbacks.calls, ['cancel']);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
+  });
+
+  group('default dialog', () {
+    testWidgets('works without Material, and its text has no error style', (
+      tester,
+    ) async {
+      final store = Store<int>(initialState: 0);
+      final callbacks = Callbacks();
+      await tester.pumpWidget(
+        StoreProvider<int>(
+          store: store,
+          child: WidgetsApp(
+            color: const Color(0xFF000000),
+            pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+              pageBuilder: (context, _, _) => builder(context),
+            ),
+            home: UserExceptionDialog<int>(child: const Text('home')),
+          ),
+        ),
+      );
+
+      store.dispatch(FailAction(onOk: callbacks.onOk));
+      await tester.pumpAndSettle();
+
+      expect(dialogTitle, findsOneWidget);
+      final style = DefaultTextStyle.of(tester.element(find.text('Content')));
+      expect(style.style.decoration, TextDecoration.none);
+
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(dialogTitle, findsNothing);
+      expect(callbacks.calls, ['ok']);
+    });
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      testWidgets(
+        'follows the dark mode on ${platform.name}',
+        (tester) async {
+          tester.platformDispatcher.platformBrightnessTestValue =
+              Brightness.dark;
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+
+          final store = await pumpApp(tester);
+          store.dispatch(FailAction());
+          await tester.pumpAndSettle();
+
+          final style = DefaultTextStyle.of(
+            tester.element(find.text('Content')),
+          );
+          expect(dialogTitle, findsOneWidget);
+          expect(style.style.color!.computeLuminance(), greaterThan(0.5));
+
+          await tester.tap(find.text('OK'));
+          await tester.pumpAndSettle();
+        },
+        variant: TargetPlatformVariant.only(platform),
+      );
+    }
+
+    testWidgets('onShowUserExceptionDialog replaces the default dialog', (
+      tester,
+    ) async {
+      final store = Store<int>(initialState: 0);
+      final shown = <String>[];
+      await tester.pumpWidget(
+        StoreProvider<int>(
+          store: store,
+          child: MaterialApp(
+            home: UserExceptionDialog<int>(
+              onShowUserExceptionDialog:
+                  (context, exception, useLocalContext) =>
+                      shown.add(exception.titleAndContent().$1),
+              child: const Scaffold(body: Text('home')),
+            ),
+          ),
+        ),
+      );
+
+      store.dispatch(FailAction());
+      await tester.pumpAndSettle();
+
+      expect(shown, ['Title text']);
+      expect(dialogTitle, findsNothing);
+    });
   });
 }

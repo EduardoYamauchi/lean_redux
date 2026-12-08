@@ -4,9 +4,21 @@
 </p>
 
 <p align="center">
+  <a href="https://pub.dev/packages/lean_redux"><img src="https://img.shields.io/pub/v/lean_redux?logo=dart&label=pub.dev" alt="pub.dev"></a>
+  <a href="https://pub.dev/packages/lean_redux/score"><img src="https://img.shields.io/pub/points/lean_redux?logo=dart&label=pub%20points" alt="pub points"></a>
   <a href="https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml"><img src="https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml/badge.svg?branch=main" alt="build"></a>
   <a href="https://codecov.io/gh/EduardoYamauchi/lean_redux"><img src="https://codecov.io/gh/EduardoYamauchi/lean_redux/graph/badge.svg" alt="codecov"></a>
-  <a href="https://github.com/EduardoYamauchi/lean_redux/blob/main/LICENSE"><img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/license_badge.png" height="20" alt="license: MIT"></a>
+  <a href="https://securityscorecards.dev/viewer/?uri=github.com/EduardoYamauchi/lean_redux"><img src="https://api.securityscorecards.dev/projects/github.com/EduardoYamauchi/lean_redux/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://github.com/EduardoYamauchi/lean_redux/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
+</p>
+
+<p align="center">
+  <a href="#dependency-footprint"><img src="https://img.shields.io/badge/dependencies-flutter%20%2B%20meta-2ea043" alt="dependencies: flutter and meta"></a>
+  <a href="#project-signals"><img src="https://img.shields.io/badge/coverage-99%25%20enforced%20in%20CI-2ea043" alt="coverage: 99% enforced in CI"></a>
+  <a href="#project-signals"><img src="https://img.shields.io/badge/provenance-signed%2C%20SLSA-2ea043" alt="provenance: signed, SLSA"></a>
+  <a href="#project-signals"><img src="https://img.shields.io/badge/platforms-iOS%20%7C%20Android%20%7C%20Web%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-0175c2" alt="platforms: iOS, Android, Web, macOS, Windows, Linux"></a>
+  <a href="#speed"><img src="https://img.shields.io/badge/release%20build-93k%20actions%20per%20frame-0175c2" alt="release build: 93k actions per frame"></a>
+  <a href="https://github.com/EduardoYamauchi/lean_redux/blob/main/SECURITY.md"><img src="https://img.shields.io/badge/independent%20audit-none%20yet-bf8700" alt="independent audit: none yet"></a>
 </p>
 
 <p align="center">
@@ -49,7 +61,7 @@ Or add it to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  lean_redux: ^2.0.0
+  lean_redux: ^2.0.1
 ```
 
 ```dart
@@ -244,6 +256,10 @@ class SaveNameAction extends ReduxAction<AppState> {
 UserExceptionDialog<AppState>(child: const HomePage());
 ```
 
+The dialog is built with Flutter's widgets layer, so lean_redux doesn't need Material
+or Cupertino. It follows the platform and dark mode, not your theme. To show your own
+dialog, pass `onShowUserExceptionDialog`.
+
 To show the error inline instead of in a dialog, throw
 `const UserException('Name is required').noDialog` and pass
 `exceptionFor(SaveNameAction)?.message` from the view model to the widget.
@@ -387,7 +403,10 @@ These are facts you can check. Each one links to its evidence.
 | Platforms | The tests pass on Linux, macOS and Windows, and the web tests in Chrome. On the oldest supported Flutter (3.38.1, with Dart 3.10) and on 3.44 | [CI test matrix](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
 | README examples | Every snippet in this README compiles and runs as a test | [`test/readme_example_test.dart`](test/readme_example_test.dart) |
 | Static analysis | Zero analyzer issues, with infos treated as errors | [`analysis_options.yaml`](analysis_options.yaml) |
-| Supply chain | Every GitHub Action is pinned to a commit hash and kept current by Dependabot. CI installs Flutter from the official repository at a fixed tag | [`.github`](.github) |
+| pub.dev score | 160 of 160 pub points. CI runs pana, the tool pub.dev uses, on the latest stable Flutter and fails below 160 | [CI pub.dev score job](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
+| Supply chain | Every GitHub Action is pinned to a commit hash and kept current by Dependabot. CI installs Flutter from the official repository at a fixed tag, except the pub.dev score job, which tracks the latest stable on purpose | [`.github`](.github) |
+| Signed releases | Releases are published from CI with a short-lived token, no stored secret. Each archive on pub.dev, from 2.0.1 on, has a signed SLSA build provenance. Download `https://pub.dev/api/archives/lean_redux-<version>.tar.gz` and run `gh attestation verify lean_redux-<version>.tar.gz --repo EduardoYamauchi/lean_redux` | [`publish.yml`](.github/workflows/publish.yml), [attestations](https://github.com/EduardoYamauchi/lean_redux/attestations) |
+| Independent audit | None yet. The code is small enough to read, and the security policy says how to report a problem | [SECURITY.md](SECURITY.md) |
 | Repository health | OpenSSF Scorecard runs weekly and on every push | [Scorecard report](https://securityscorecards.dev/viewer/?uri=github.com/EduardoYamauchi/lean_redux) |
 | Vulnerability reports | Report privately, not in a public issue | [SECURITY.md](SECURITY.md) |
 | Benchmarks | Anyone can run them, and CI runs them on every push | [`benchmark/`](benchmark) |
@@ -465,7 +484,8 @@ short-lived GitHub token that only this repository can get for a version tag.
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTORS.md](CONTRIBUTORS.md) for how to
+Report bugs and ask questions in [GitHub issues](https://github.com/EduardoYamauchi/lean_redux/issues).
+Pull requests are welcome. See [CONTRIBUTORS.md](CONTRIBUTORS.md) for how to
 contribute and for the people behind this code. Report security problems as described in
 [SECURITY.md](SECURITY.md).
 

@@ -1,3 +1,23 @@
+## 2.0.1
+
+Back to 160 pub points with the latest Flutter.
+
+* lean_redux no longer imports `package:flutter/material.dart` or
+  `package:flutter/cupertino.dart`. Flutter 3.47 deprecated both in favor of the
+  `material_ui` and `cupertino_ui` packages, and pub.dev took 10 points for it. Adding
+  those packages would bring `intl` and others into your app, so lean_redux now uses
+  only `package:flutter/widgets.dart`.
+* The default `UserExceptionDialog` dialog is now built with the widgets layer. It keeps
+  the same buttons, order, results and callbacks, follows the platform and dark mode,
+  and no longer picks up the Material or Cupertino theme. Pass
+  `onShowUserExceptionDialog` to show your own dialog.
+* Vendored files are formatted like the rest of the code.
+* CI runs pana with the latest stable Flutter and fails below 160 points.
+* Each release archive on pub.dev gets a signed SLSA build provenance. SECURITY.md
+  shows how to verify it.
+* README badges for pub points, OpenSSF Scorecard and the project signals.
+* Tests compile with Dart 3.14, where `NetworkInterface.addresses` changed type.
+
 ## 2.0.0
 
 Faster dispatch. Sync actions take about half the time of 1.1.0 in a release build.

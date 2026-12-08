@@ -8,10 +8,11 @@ Future<bool> hasNetwork() async {
     includeLinkLocal: false,
   );
 
-  return interfaces.any(hasRoutableAddress);
+  return interfaces.any((interface) => hasRoutableAddress(interface.addresses));
 }
 
-/// Exposed for tests.
-bool hasRoutableAddress(NetworkInterface interface) => interface.addresses.any(
-  (address) => !address.isLoopback && !address.isLinkLocal,
-);
+/// Exposed for tests. Takes the addresses instead of a [NetworkInterface]
+/// because the type of [NetworkInterface.addresses] differs between Dart
+/// versions.
+bool hasRoutableAddress(Iterable<InternetAddress> addresses) =>
+    addresses.any((address) => !address.isLoopback && !address.isLinkLocal);

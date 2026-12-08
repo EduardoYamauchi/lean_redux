@@ -4,7 +4,7 @@
 import 'dart:async';
 import 'dart:collection';
 
-import 'package:flutter/material.dart' hide Action;
+import 'package:flutter/widgets.dart' hide Action;
 
 import '../lean_redux.dart';
 import 'connector_tester.dart';

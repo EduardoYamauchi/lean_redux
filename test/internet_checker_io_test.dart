@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/src/internet/internet_checker_io.dart';
 
 void main() {
-  NetworkInterface interface(List<String> addresses) =>
-      _FakeInterface(addresses.map(InternetAddress.new).toList());
+  List<InternetAddress> interface(List<String> addresses) =>
+      addresses.map(InternetAddress.new).toList();
 
   test('An interface with a routable IPv4 address counts as online.', () {
     expect(hasRoutableAddress(interface(['192.168.0.10'])), isTrue);
@@ -30,17 +30,4 @@ void main() {
   test('hasNetwork completes on this machine.', () async {
     expect(await hasNetwork(), isA<bool>());
   });
-}
-
-class _FakeInterface implements NetworkInterface {
-  _FakeInterface(this.addresses);
-
-  @override
-  final List<InternetAddress> addresses;
-
-  @override
-  int get index => 0;
-
-  @override
-  String get name => 'fake0';
 }

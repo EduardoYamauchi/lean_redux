@@ -5,6 +5,12 @@ name: Publish
 # this repository, a tag matching v{{version}} and the pub.dev environment.
 #
 # Running it by hand builds and checks the package archive without publishing.
+#
+# After publishing, the provenance job signs the archive that pub.dev serves, so
+# anyone can check it was built here from the tagged commit:
+#
+#   curl -LO https://pub.dev/api/archives/lean_redux-<version>.tar.gz
+#   gh attestation verify lean_redux-<version>.tar.gz --repo EduardoYamauchi/lean_redux
 
 on:
   push:
@@ -60,3 +66,45 @@ jobs:
     with:
       environment: ${{ github.ref_type == 'tag' && 'pub.dev' || '' }}
       test-run: ${{ github.event_name == 'workflow_dispatch' }}
+
+  # The Dart team workflow builds the archive in its own job, without network,
+  # and uploads that same file to pub.dev. This job takes the file, checks that
+  # pub.dev serves exactly these bytes, and signs a SLSA build provenance for
+  # it with Sigstore.
+  provenance:
+    name: Signed provenance
+    needs: publish
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-archive
+          path: ${{ runner.temp }}/archive
+      - name: pub.dev serves this archive
+        id: archive
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version="${REF_NAME#v}"
+          file="$RUNNER_TEMP/lean_redux-$version.tar.gz"
+          mv "$RUNNER_TEMP/archive/package.tar.gz" "$file"
+          local_sha="$(sha256sum "$file" | cut -d' ' -f1)"
+          for attempt in 1 2 3 4 5 6; do
+            remote_sha="$(curl -s "https://pub.dev/api/packages/lean_redux/versions/$version" \
+              | python3 -c 'import json, sys; print(json.load(sys.stdin).get("archive_sha256", ""))' || true)"
+            [ -n "$remote_sha" ] && break
+            sleep 10
+          done
+          if [ "$local_sha" != "$remote_sha" ]; then
+            echo "::error::Archive $local_sha differs from pub.dev's $remote_sha"
+            exit 1
+          fi
+          echo "path=$file" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ steps.archive.outputs.path }}

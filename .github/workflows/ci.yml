@@ -25,10 +25,11 @@ jobs:
           git clone --depth 1 --branch 3.44.0 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
-      # Vendored code stays as upstream wrote it.
+      # pub.dev takes 10 points when any file in lib is not formatted,
+      # vendored files included.
       - run: >-
           dart format --output=none --set-exit-if-changed
-          $(git ls-files 'lib/*.dart' 'test/*.dart' 'tool/*.dart' 'benchmark/*.dart' | grep -v /vendor/)
+          $(git ls-files 'lib/*.dart' 'test/*.dart' 'tool/*.dart' 'benchmark/*.dart')
 
   analyze:
     name: Analyze and dependencies
@@ -46,6 +47,24 @@ jobs:
       - name: Every runtime package comes with the Flutter SDK
         run: flutter pub deps --json | dart run tool/check_dependencies.dart
       - run: flutter pub publish --dry-run
+
+  pub-points:
+    name: pub.dev score
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # pub.dev scores with the latest stable Flutter, so this job does too,
+      # and fails when a new release would cost points (a deprecation, a
+      # formatter change).
+      - name: Install the latest stable Flutter
+        run: |
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: dart pub global activate pana 0.23.19
+      - name: 160 of 160 points
+        run: dart pub global run pana --no-warning --exit-code-threshold 0 --flutter-sdk "$RUNNER_TEMP/flutter" .
 
   coverage:
     name: Coverage

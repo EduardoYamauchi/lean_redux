@@ -78,8 +78,12 @@ typedef F1_2<Result, State1, Param1, Param2> = //
     R1_2<Result, Param1, Param2> Function(State1);
 
 /// Cache for 1 immutable state, and 2 parameters.
-F1_2<Result, State1, Param1, Param2> cache1state_2params<Result, State1, Param1, Param2>(
-    F1_2<Result, State1, Param1, Param2> f) {
+F1_2<Result, State1, Param1, Param2> cache1state_2params<
+  Result,
+  State1,
+  Param1,
+  Param2
+>(F1_2<Result, State1, Param1, Param2> f) {
   WeakContainer? _s1;
   late WeakMap<State1, Map<_Pair<Param1, Param2>, Result>> weakMap;
 
@@ -146,14 +150,16 @@ F2_0<Result, State1, State2> cache2states<Result, State1, State2>(
 
 typedef R2_1<Result, Param1> = Result Function(Param1);
 
-typedef F2_1<Result, State1, State2, Param1> = R2_1<Result, Param1> Function(
-  State1,
-  State2,
-);
+typedef F2_1<Result, State1, State2, Param1> =
+    R2_1<Result, Param1> Function(State1, State2);
 
 /// Cache for 2 immutable states, and 1 parameter.
-F2_1<Result, State1, State2, Param1> cache2states_1param<Result, State1, State2, Param1>(
-    F2_1<Result, State1, State2, Param1> f) {
+F2_1<Result, State1, State2, Param1> cache2states_1param<
+  Result,
+  State1,
+  State2,
+  Param1
+>(F2_1<Result, State1, State2, Param1> f) {
   WeakContainer? _s1, _s2;
   late WeakMap<State1, WeakMap<State2, Map<Param1, Result>>> weakMap1;
   WeakMap<State2, Map<Param1, Result>> weakMap2;
@@ -199,10 +205,12 @@ typedef F2_2<Result, State1, State2, Param1, Param2> = //
 
 /// Cache for 2 immutable states, and 2 parameters.
 F2_2<Result, State1, State2, Param1, Param2> //
-    cache2states_2params<Result, State1, State2, Param1, Param2>(
-        F2_2<Result, State1, State2, Param1, Param2> f) {
+cache2states_2params<Result, State1, State2, Param1, Param2>(
+  F2_2<Result, State1, State2, Param1, Param2> f,
+) {
   WeakContainer? _s1, _s2;
-  late WeakMap<State1, WeakMap<State2, Map<_Pair<Param1, Param2>, Result>>> weakMap1;
+  late WeakMap<State1, WeakMap<State2, Map<_Pair<Param1, Param2>, Result>>>
+  weakMap1;
   WeakMap<State2, Map<_Pair<Param1, Param2>, Result>> weakMap2;
 
   return (State1 s1, State2 s2) {
@@ -244,10 +252,15 @@ typedef F2_3<Result, State1, State2, Param1, Param2, Param3> = //
 
 /// Cache for 2 immutable states, and 3 parameters.
 F2_3<Result, State1, State2, Param1, Param2, Param3> //
-    cache2states_3params<Result, State1, State2, Param1, Param2, Param3>(
-        F2_3<Result, State1, State2, Param1, Param2, Param3> f) {
+cache2states_3params<Result, State1, State2, Param1, Param2, Param3>(
+  F2_3<Result, State1, State2, Param1, Param2, Param3> f,
+) {
   WeakContainer? _s1, _s2;
-  late WeakMap<State1, WeakMap<State2, Map<_Triad<Param1, Param2, Param3>, Result>>> weakMap1;
+  late WeakMap<
+    State1,
+    WeakMap<State2, Map<_Triad<Param1, Param2, Param3>, Result>>
+  >
+  weakMap1;
   WeakMap<State2, Map<_Triad<Param1, Param2, Param3>, Result>> weakMap2;
 
   return (State1 s1, State2 s2) {
@@ -288,8 +301,12 @@ typedef F3_0<Result, State1, State2, State3> = //
     R3_0<Result> Function(State1, State2, State3);
 
 /// Cache for 3 immutable states, and no parameters.
-F3_0<Result, State1, State2, State3> cache3states<Result, State1, State2, State3>(
-    F3_0<Result, State1, State2, State3> f) {
+F3_0<Result, State1, State2, State3> cache3states<
+  Result,
+  State1,
+  State2,
+  State3
+>(F3_0<Result, State1, State2, State3> f) {
   WeakContainer? _s1, _s2, _s3;
   late WeakMap<State1, WeakMap<State2, WeakMap<State3, Result>>> weakMap1;
   WeakMap<State2, WeakMap<State3, Result>> weakMap2;
@@ -352,14 +369,18 @@ F1_0_x<Result, State1, Extra> cache1state_0params_x<Result, State1, Extra>(
   };
 }
 
-typedef F2_0_x<Result, State1, State2, Extra> = R2_0<Result> Function(State1, State2, Extra);
+typedef F2_0_x<Result, State1, State2, Extra> =
+    R2_0<Result> Function(State1, State2, Extra);
 
 /// Cache for 2 immutable states, no parameters, and some extra information.
 /// Note: The extra information is not used in any way to decide whether
 /// the cache should be used/recalculated/evicted.
-F2_0_x<Result, State1, State2, Extra> cache2states_0params_x<Result, State1, State2, Extra>(
-  F2_0_x<Result, State1, State2, Extra> f,
-) {
+F2_0_x<Result, State1, State2, Extra> cache2states_0params_x<
+  Result,
+  State1,
+  State2,
+  Extra
+>(F2_0_x<Result, State1, State2, Extra> f) {
   WeakContainer? _s1, _s2;
   late WeakMap<State1, WeakMap<State2, Result>> weakMap1;
   late WeakMap<State2, Result> weakMap2;
@@ -388,16 +409,19 @@ F2_0_x<Result, State1, State2, Extra> cache2states_0params_x<Result, State1, Sta
   };
 }
 
-typedef F3_0_x<Result, State1, State2, State3, Extra> = R3_0<Result> Function(
-    State1, State2, State3, Extra);
+typedef F3_0_x<Result, State1, State2, State3, Extra> =
+    R3_0<Result> Function(State1, State2, State3, Extra);
 
 /// Cache for 3 immutable states, no parameters, and some extra information.
 /// Note: The extra information is not used in any way to decide whether
 /// the cache should be used/recalculated/evicted.
-F3_0_x<Result, State1, State2, State3, Extra>
-    cache3states_0params_x<Result, State1, State2, State3, Extra>(
-  F3_0_x<Result, State1, State2, State3, Extra> f,
-) {
+F3_0_x<Result, State1, State2, State3, Extra> cache3states_0params_x<
+  Result,
+  State1,
+  State2,
+  State3,
+  Extra
+>(F3_0_x<Result, State1, State2, State3, Extra> f) {
   WeakContainer? _s1, _s2, _s3;
   late WeakMap<State1, WeakMap<State2, WeakMap<State3, Result>>> weakMap1;
   late WeakMap<State2, WeakMap<State3, Result>> weakMap2;
@@ -442,8 +466,10 @@ class _Pair<X, Y> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is _Pair &&
-          runtimeType == other.runtimeType //
-          &&
+          runtimeType ==
+              other
+                  .runtimeType //
+                  &&
           x == other.x &&
           y == other.y;
 
@@ -462,8 +488,10 @@ class _Triad<X, Y, Z> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is _Triad &&
-          runtimeType == other.runtimeType //
-          &&
+          runtimeType ==
+              other
+                  .runtimeType //
+                  &&
           x == other.x &&
           y == other.y &&
           z == other.z;

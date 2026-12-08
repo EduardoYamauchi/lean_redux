@@ -114,7 +114,7 @@ documented by a skipped test in `test/optimistic_update_mixin_test.dart`.
 4. Before opening the pull request, run:
 
    ```bash
-   dart format $(git ls-files 'lib/*.dart' 'test/*.dart' 'tool/*.dart' | grep -v /vendor/)
+   dart format $(git ls-files 'lib/*.dart' 'test/*.dart' 'tool/*.dart')
    flutter analyze --fatal-infos --fatal-warnings
    flutter test
    flutter pub deps --json | dart run tool/check_dependencies.dart

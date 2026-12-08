@@ -24,6 +24,20 @@ In scope:
 Files written by `LocalPersist` are not encrypted. Do not store secrets in
 them; use the platform keychain or keystore for that.
 
+## Audits
+
+lean_redux has not had an independent security audit yet.
+
+## Verifying a release
+
+Every version from 2.0.1 on is published from CI, and its archive on pub.dev has a
+signed SLSA build provenance. To check one:
+
+```bash
+curl -LO https://pub.dev/api/archives/lean_redux-2.0.1.tar.gz
+gh attestation verify lean_redux-2.0.1.tar.gz --repo EduardoYamauchi/lean_redux
+```
+
 ## Supported versions
 
 Only the latest published version receives fixes.

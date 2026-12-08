@@ -6,7 +6,7 @@
 import 'dart:async';
 import 'dart:collection';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:lean_redux/lean_redux.dart';
 
 /// Convert the entire [Store] into a [Model]. The [Model] will

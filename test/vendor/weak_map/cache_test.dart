@@ -2,7 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/src/vendor/weak_map/weak_map_lib.dart';
 
 void main() {
-  var stateNames = List<String>.unmodifiable(["Juan", "Anna", "Bill", "Zack", "Arnold", "Amanda"]);
+  var stateNames = List<String>.unmodifiable([
+    "Juan",
+    "Anna",
+    "Bill",
+    "Zack",
+    "Arnold",
+    "Amanda",
+  ]);
 
   test('Test 1 state with 0 parameters.', () {
     //
@@ -13,7 +20,10 @@ void main() {
     }
 
     // This is the cache.
-    var _funcCached = cache1state<List<String>, int?>((int? limit) => () => func(limit));
+    var _funcCached = cache1state<List<String>, int?>(
+      (int? limit) =>
+          () => func(limit),
+    );
 
     // And this is the cached func.
     List<String> funcCached(int? limit) => _funcCached(limit)();
@@ -46,7 +56,10 @@ void main() {
     }
 
     // This is the cache.
-    var _funcCached = cache1state<List<String>?, int?>((int? limit) => () => func(limit));
+    var _funcCached = cache1state<List<String>?, int?>(
+      (int? limit) =>
+          () => func(limit),
+    );
 
     // And this is the cached func.
     List<String>? funcCached(int? limit) => _funcCached(limit)();
@@ -70,31 +83,38 @@ void main() {
     expect(identical(memoC1, memoC2), isTrue);
   });
 
-  test('Test results are forgotten when the state changes (1 state with 0 parameters).', () {
-    //
-    var selector = cache1state((int? limit) => () {
+  test(
+    'Test results are forgotten when the state changes (1 state with 0 parameters).',
+    () {
+      //
+      var selector = cache1state(
+        (int? limit) => () {
           return limit == null ? [] : stateNames.take(limit).toList();
-        });
+        },
+      );
 
-    var memoA1 = selector(1)();
-    var memoA2 = selector(1)();
-    expect(memoA1, ["Juan"]);
-    expect(identical(memoA1, memoA2), isTrue);
+      var memoA1 = selector(1)();
+      var memoA2 = selector(1)();
+      expect(memoA1, ["Juan"]);
+      expect(identical(memoA1, memoA2), isTrue);
 
-    // Another state with another parameter.
-    selector(2)();
+      // Another state with another parameter.
+      selector(2)();
 
-    // Try reading the previous state, with the same parameter as before.
-    var memoA5 = selector(1)();
-    expect(memoA5, ["Juan"]);
-    expect(identical(memoA5, memoA1), isFalse);
-  });
+      // Try reading the previous state, with the same parameter as before.
+      var memoA5 = selector(1)();
+      expect(memoA5, ["Juan"]);
+      expect(identical(memoA5, memoA1), isFalse);
+    },
+  );
 
   test('Also works when changing to null (1 state with 0 parameters).', () {
     //
-    var selector = cache1state((int? limit) => () {
-          return limit == null ? [] : stateNames.take(limit).toList();
-        });
+    var selector = cache1state(
+      (int? limit) => () {
+        return limit == null ? [] : stateNames.take(limit).toList();
+      },
+    );
 
     var memoA1 = selector(1)();
     var memoA2 = selector(1)();
@@ -112,9 +132,11 @@ void main() {
 
   test('Also works when changing from null (1 state with 0 parameters).', () {
     //
-    var selector = cache1state((int? limit) => () {
-          return limit == null ? [] : stateNames.take(limit).toList();
-        });
+    var selector = cache1state(
+      (int? limit) => () {
+        return limit == null ? [] : stateNames.take(limit).toList();
+      },
+    );
 
     var memoA1 = selector(null)();
     var memoA2 = selector(null)();
@@ -132,9 +154,11 @@ void main() {
 
   test('Test 1 state with 1 parameter.', () {
     //
-    var selector = cache1state_1param((List<String> state) => (String startString) {
-          return state.where((str) => str.startsWith(startString)).toList();
-        });
+    var selector = cache1state_1param(
+      (List<String> state) => (String startString) {
+        return state.where((str) => str.startsWith(startString)).toList();
+      },
+    );
 
     var memoA1 = selector(stateNames)("A");
     var memoA2 = selector(stateNames)("A");
@@ -148,35 +172,43 @@ void main() {
     expect(identical(memoA1, memoA3), isTrue);
   });
 
-  test('Test results are forgotten when the state changes (1 state with 1 parameter).', () {
-    //
-    var selector = cache1state_1param((List<String> state) => (String startString) {
+  test(
+    'Test results are forgotten when the state changes (1 state with 1 parameter).',
+    () {
+      //
+      var selector = cache1state_1param(
+        (List<String> state) => (String startString) {
           return state.where((str) => str.startsWith(startString)).toList();
-        });
+        },
+      );
 
-    var memoA1 = selector(stateNames)("A");
-    var memoA2 = selector(stateNames)("A");
-    expect(memoA1, ["Anna", "Arnold", "Amanda"]);
-    expect(identical(memoA1, memoA2), isTrue);
+      var memoA1 = selector(stateNames)("A");
+      var memoA2 = selector(stateNames)("A");
+      expect(memoA1, ["Anna", "Arnold", "Amanda"]);
+      expect(identical(memoA1, memoA2), isTrue);
 
-    // Another state with another parameter.
-    selector(List.of(stateNames))("B");
-    selector(stateNames)("B");
+      // Another state with another parameter.
+      selector(List.of(stateNames))("B");
+      selector(stateNames)("B");
 
-    // Try reading the previous state, with the same parameter as before.
-    var memoA5 = selector(stateNames)("A");
-    expect(memoA5, ["Anna", "Arnold", "Amanda"]);
-    expect(identical(memoA5, memoA1), isFalse);
-  });
+      // Try reading the previous state, with the same parameter as before.
+      var memoA5 = selector(stateNames)("A");
+      expect(memoA5, ["Anna", "Arnold", "Amanda"]);
+      expect(identical(memoA5, memoA1), isFalse);
+    },
+  );
 
   test('Test 1 state with 2 parameters.', () {
     //
-    var selector =
-        cache1state_2params((List<String> state) => (String startString, String endString) {
-              return state
-                  .where((str) => str.startsWith(startString) && str.endsWith(endString))
-                  .toList();
-            });
+    var selector = cache1state_2params(
+      (List<String> state) => (String startString, String endString) {
+        return state
+            .where(
+              (str) => str.startsWith(startString) && str.endsWith(endString),
+            )
+            .toList();
+      },
+    );
 
     // TODO: MARCELO: Refazer este teste.
     // Originalmente era: expect(identical("a", otherA), isFalse);
@@ -184,7 +216,9 @@ void main() {
     // flutter channel stable 1.22.5 => flutter channel beta  1.24.0-10.2.pre
     // (Dart version 2.10.4)         => (Dart version 2.12.0 (build 2.12.0-29.10.beta))
     // suddenly this isTrue
-    String otherA = "a" ""; // Concatenate.
+    String otherA =
+        "a"
+        ""; // Concatenate.
     expect(identical("a", otherA), isTrue);
 
     var memoA1 = selector(stateNames)("A", "a");
@@ -202,35 +236,43 @@ void main() {
     expect(identical(memoA1, memoA3), isTrue);
   });
 
-  test('Test results are forgotten when the state changes (1 state with 2 parameters).', () {
-    //
-    var selector =
-        cache1state_2params((List<String> state) => (String startString, String endString) {
-              return state
-                  .where((str) => str.startsWith(startString) && str.endsWith(endString))
-                  .toList();
-            });
+  test(
+    'Test results are forgotten when the state changes (1 state with 2 parameters).',
+    () {
+      //
+      var selector = cache1state_2params(
+        (List<String> state) => (String startString, String endString) {
+          return state
+              .where(
+                (str) => str.startsWith(startString) && str.endsWith(endString),
+              )
+              .toList();
+        },
+      );
 
-    var memoA1 = selector(stateNames)("A", "a");
-    var memoA2 = selector(stateNames)("A", "a");
-    expect(memoA1, ["Anna", "Amanda"]);
-    expect(identical(memoA1, memoA2), isTrue);
+      var memoA1 = selector(stateNames)("A", "a");
+      var memoA2 = selector(stateNames)("A", "a");
+      expect(memoA1, ["Anna", "Amanda"]);
+      expect(identical(memoA1, memoA2), isTrue);
 
-    // Another state with another parameter.
-    selector(List.of(stateNames))("B", "l");
-    selector(stateNames)("B", "l");
+      // Another state with another parameter.
+      selector(List.of(stateNames))("B", "l");
+      selector(stateNames)("B", "l");
 
-    // Try reading the previous state, with the same parameter as before.
-    var memoA5 = selector(stateNames)("A", "a");
-    expect(memoA5, ["Anna", "Amanda"]);
-    expect(identical(memoA5, memoA1), isFalse);
-  });
+      // Try reading the previous state, with the same parameter as before.
+      var memoA5 = selector(stateNames)("A", "a");
+      expect(memoA5, ["Anna", "Amanda"]);
+      expect(identical(memoA5, memoA1), isFalse);
+    },
+  );
 
   test('Test 2 states with 0 parameters.', () {
     //
-    var selector = cache2states((List<String> names, int limit) => () {
-          return names.where((str) => str.startsWith("A")).take(limit).toList();
-        });
+    var selector = cache2states(
+      (List<String> names, int limit) => () {
+        return names.where((str) => str.startsWith("A")).take(limit).toList();
+      },
+    );
 
     var memoA1 = selector(stateNames, 1)();
     var memoA2 = selector(stateNames, 1)();
@@ -244,31 +286,41 @@ void main() {
     expect(identical(memoB1, memoB2), isTrue);
   });
 
-  test('Test results are forgotten when the state changes (2 states with 0 parameters).', () {
-    //
-    var selector = cache2states((List<String> names, int limit) => () {
+  test(
+    'Test results are forgotten when the state changes (2 states with 0 parameters).',
+    () {
+      //
+      var selector = cache2states(
+        (List<String> names, int limit) => () {
           return names.where((str) => str.startsWith("A")).take(limit).toList();
-        });
+        },
+      );
 
-    var memoA1 = selector(stateNames, 1)();
-    var memoA2 = selector(stateNames, 1)();
-    expect(memoA1, ["Anna"]);
-    expect(identical(memoA1, memoA2), isTrue);
+      var memoA1 = selector(stateNames, 1)();
+      var memoA2 = selector(stateNames, 1)();
+      expect(memoA1, ["Anna"]);
+      expect(identical(memoA1, memoA2), isTrue);
 
-    // Another state with another parameter.
-    selector(stateNames, 2)();
+      // Another state with another parameter.
+      selector(stateNames, 2)();
 
-    // Try reading the previous state, with the same parameter as before.
-    var memoA5 = selector(stateNames, 1)();
-    expect(memoA5, ["Anna"]);
-    expect(identical(memoA5, memoA1), isFalse);
-  });
+      // Try reading the previous state, with the same parameter as before.
+      var memoA5 = selector(stateNames, 1)();
+      expect(memoA5, ["Anna"]);
+      expect(identical(memoA5, memoA1), isFalse);
+    },
+  );
 
   test('Test 2 states with 1 parameter.', () {
     //
-    var selector = cache2states_1param((List<String> names, int limit) => (String searchString) {
-          return names.where((str) => str.startsWith(searchString)).take(limit).toList();
-        });
+    var selector = cache2states_1param(
+      (List<String> names, int limit) => (String searchString) {
+        return names
+            .where((str) => str.startsWith(searchString))
+            .take(limit)
+            .toList();
+      },
+    );
 
     var memoA1 = selector(stateNames, 1)("A");
     var memoA2 = selector(stateNames, 1)("A");
@@ -291,36 +343,49 @@ void main() {
     expect(identical(memoA1, memoC), isFalse);
   });
 
-  test('Test results are forgotten when the state changes (2 states with 1 parameter).', () {
-    //
-    var selector = cache2states_1param((List<String> names, int limit) => (String searchString) {
-          return names.where((str) => str.startsWith(searchString)).take(limit).toList();
-        });
+  test(
+    'Test results are forgotten when the state changes (2 states with 1 parameter).',
+    () {
+      //
+      var selector = cache2states_1param(
+        (List<String> names, int limit) => (String searchString) {
+          return names
+              .where((str) => str.startsWith(searchString))
+              .take(limit)
+              .toList();
+        },
+      );
 
-    var memoA1 = selector(stateNames, 1)("A");
-    var memoA2 = selector(stateNames, 1)("A");
-    expect(memoA1, ["Anna"]);
-    expect(identical(memoA1, memoA2), isTrue);
+      var memoA1 = selector(stateNames, 1)("A");
+      var memoA2 = selector(stateNames, 1)("A");
+      expect(memoA1, ["Anna"]);
+      expect(identical(memoA1, memoA2), isTrue);
 
-    // Another state with another parameter.
-    selector(stateNames, 2)("B");
-    selector(stateNames, 1)("B");
+      // Another state with another parameter.
+      selector(stateNames, 2)("B");
+      selector(stateNames, 1)("B");
 
-    // Try reading the previous state, with the same parameter as before.
-    var memoA5 = selector(stateNames, 1)("A");
-    expect(memoA5, ["Anna"]);
-    expect(identical(memoA5, memoA1), isFalse);
-  });
+      // Try reading the previous state, with the same parameter as before.
+      var memoA5 = selector(stateNames, 1)("A");
+      expect(memoA5, ["Anna"]);
+      expect(identical(memoA5, memoA1), isFalse);
+    },
+  );
 
   test('Test 2 states with 2 parameters.', () {
     //
     var selector = cache2states_2params(
-        (List<String> names, int limit) => (String startString, String endString) {
-              return names
-                  .where((str) => str.startsWith(startString) && str.endsWith(endString))
-                  .take(limit)
-                  .toList();
-            });
+      (List<String> names, int limit) =>
+          (String startString, String endString) {
+            return names
+                .where(
+                  (str) =>
+                      str.startsWith(startString) && str.endsWith(endString),
+                )
+                .take(limit)
+                .toList();
+          },
+    );
 
     var memoA1 = selector(stateNames, 1)("A", "a");
     var memoA2 = selector(stateNames, 1)("A", "a");
@@ -333,92 +398,125 @@ void main() {
     expect(identical(memoB1, memoB2), isTrue);
   });
 
-  test('Test results are forgotten when the state changes (2 states with 2 parameters).', () {
-    //
-    var selector = cache2states_2params(
-        (List<String> names, int limit) => (String startString, String endString) {
+  test(
+    'Test results are forgotten when the state changes (2 states with 2 parameters).',
+    () {
+      //
+      var selector = cache2states_2params(
+        (List<String> names, int limit) =>
+            (String startString, String endString) {
               return names
-                  .where((str) => str.startsWith(startString) && str.endsWith(endString))
+                  .where(
+                    (str) =>
+                        str.startsWith(startString) && str.endsWith(endString),
+                  )
                   .take(limit)
                   .toList();
-            });
+            },
+      );
 
-    var memoA1 = selector(stateNames, 1)("A", "a");
-    var memoA2 = selector(stateNames, 1)("A", "a");
-    expect(memoA1, ["Anna"]);
-    expect(identical(memoA1, memoA2), isTrue);
+      var memoA1 = selector(stateNames, 1)("A", "a");
+      var memoA2 = selector(stateNames, 1)("A", "a");
+      expect(memoA1, ["Anna"]);
+      expect(identical(memoA1, memoA2), isTrue);
 
-    // Another state with another parameter.
-    selector(stateNames, 2)("B", "l");
-    selector(stateNames, 1)("B", "l");
+      // Another state with another parameter.
+      selector(stateNames, 2)("B", "l");
+      selector(stateNames, 1)("B", "l");
 
-    // Try reading the previous state, with the same parameter as before.
-    var memoA5 = selector(stateNames, 1)("A", "a");
-    expect(memoA5, ["Anna"]);
-    expect(identical(memoA5, memoA1), isFalse);
-  });
+      // Try reading the previous state, with the same parameter as before.
+      var memoA5 = selector(stateNames, 1)("A", "a");
+      expect(memoA5, ["Anna"]);
+      expect(identical(memoA5, memoA1), isFalse);
+    },
+  );
 
   test(
-      'Changing the second or the first state, it should forget the cached value. '
-      '(2 states with 2 parameters)', () {
-    //
-    var stateNames1 = List<String>.unmodifiable(["A1a", "A2a", "A3x", "B4a", "B5a", "B6x"]);
+    'Changing the second or the first state, it should forget the cached value. '
+    '(2 states with 2 parameters)',
+    () {
+      //
+      var stateNames1 = List<String>.unmodifiable([
+        "A1a",
+        "A2a",
+        "A3x",
+        "B4a",
+        "B5a",
+        "B6x",
+      ]);
 
-    var selector = cache2states_2params(
-        (List<String> names, int limit) => (String startString, String endString) {
+      var selector = cache2states_2params(
+        (List<String> names, int limit) =>
+            (String startString, String endString) {
               return names
-                  .where((str) => str.startsWith(startString) && str.endsWith(endString))
+                  .where(
+                    (str) =>
+                        str.startsWith(startString) && str.endsWith(endString),
+                  )
                   .take(limit)
                   .toList();
-            });
+            },
+      );
 
-    var memo1 = selector(stateNames1, 1)("A", "a");
-    expect(memo1, ["A1a"]);
+      var memo1 = selector(stateNames1, 1)("A", "a");
+      expect(memo1, ["A1a"]);
 
-    var memo2 = selector(stateNames1, 2)("A", "a");
-    expect(memo2, ["A1a", "A2a"]);
+      var memo2 = selector(stateNames1, 2)("A", "a");
+      expect(memo2, ["A1a", "A2a"]);
 
-    var memo3 = selector(stateNames1, 1)("A", "a");
-    expect(memo3, ["A1a"]);
+      var memo3 = selector(stateNames1, 1)("A", "a");
+      expect(memo3, ["A1a"]);
 
-    var memo4 = selector(stateNames1, 2)("A", "a");
-    expect(memo4, ["A1a", "A2a"]);
+      var memo4 = selector(stateNames1, 2)("A", "a");
+      expect(memo4, ["A1a", "A2a"]);
 
-    expect(identical(memo1, memo3), isFalse);
-    expect(identical(memo2, memo4), isFalse);
+      expect(identical(memo1, memo3), isFalse);
+      expect(identical(memo2, memo4), isFalse);
 
-    // ---
+      // ---
 
-    var stateNames2 = List<String>.unmodifiable(["A1a", "A2a", "A3x", "B4a", "B5a", "B6x"]);
+      var stateNames2 = List<String>.unmodifiable([
+        "A1a",
+        "A2a",
+        "A3x",
+        "B4a",
+        "B5a",
+        "B6x",
+      ]);
 
-    var memo5 = selector(stateNames1, 1)("A", "a");
-    expect(memo5, ["A1a"]);
+      var memo5 = selector(stateNames1, 1)("A", "a");
+      expect(memo5, ["A1a"]);
 
-    var memo6 = selector(stateNames2, 1)("A", "a");
-    expect(memo6, ["A1a"]);
+      var memo6 = selector(stateNames2, 1)("A", "a");
+      expect(memo6, ["A1a"]);
 
-    var memo7 = selector(stateNames1, 1)("A", "a");
-    expect(memo7, ["A1a"]);
+      var memo7 = selector(stateNames1, 1)("A", "a");
+      expect(memo7, ["A1a"]);
 
-    var memo8 = selector(stateNames2, 1)("A", "a");
-    expect(memo8, ["A1a"]);
+      var memo8 = selector(stateNames2, 1)("A", "a");
+      expect(memo8, ["A1a"]);
 
-    expect(identical(memo5, memo7), isFalse);
-    expect(identical(memo6, memo8), isFalse);
-  });
+      expect(identical(memo5, memo7), isFalse);
+      expect(identical(memo6, memo8), isFalse);
+    },
+  );
 
   test('Test 2 states with 3 parameters.', () {
     //
-    var selector = cache2states_3params((List<String> names, int limit) =>
-        (String startString, String endString, String containsString) {
-          return names
-              .where((str) =>
-                  str.startsWith(startString) &&
-                  str.endsWith(endString) &&
-                  str.contains(containsString))
-              .take(limit)
-              .toList();
-        });
+    var selector = cache2states_3params(
+      (List<String> names, int limit) =>
+          (String startString, String endString, String containsString) {
+            return names
+                .where(
+                  (str) =>
+                      str.startsWith(startString) &&
+                      str.endsWith(endString) &&
+                      str.contains(containsString),
+                )
+                .take(limit)
+                .toList();
+          },
+    );
 
     expect(selector(stateNames, 1)("A", "a", "x"), []);
 
@@ -433,114 +531,141 @@ void main() {
     expect(identical(memoB1, memoB2), isTrue);
   });
 
-  test('Test results are forgotten when the state changes (2 states with 3 parameters).', () {
-    //
-    var selector = cache2states_3params((List<String> names, int limit) =>
-        (String startString, String endString, String containsString) {
-          return names
-              .where((str) =>
-                  str.startsWith(startString) &&
-                  str.endsWith(endString) &&
-                  str.contains(containsString))
-              .take(limit)
-              .toList();
-        });
+  test(
+    'Test results are forgotten when the state changes (2 states with 3 parameters).',
+    () {
+      //
+      var selector = cache2states_3params(
+        (List<String> names, int limit) =>
+            (String startString, String endString, String containsString) {
+              return names
+                  .where(
+                    (str) =>
+                        str.startsWith(startString) &&
+                        str.endsWith(endString) &&
+                        str.contains(containsString),
+                  )
+                  .take(limit)
+                  .toList();
+            },
+      );
 
-    var memoA1 = selector(stateNames, 1)("A", "a", "n");
-    var memoA2 = selector(stateNames, 1)("A", "a", "n");
-    expect(memoA1, ["Anna"]);
-    expect(identical(memoA1, memoA2), isTrue);
+      var memoA1 = selector(stateNames, 1)("A", "a", "n");
+      var memoA2 = selector(stateNames, 1)("A", "a", "n");
+      expect(memoA1, ["Anna"]);
+      expect(identical(memoA1, memoA2), isTrue);
 
-    // Same state with another parameter.
-    // Then try reading the previous state, with the same parameter as before.
-    // Result is the same instance.
-    var memoA3 = selector(stateNames, 1)("A", "a", "x");
-    var memoA4 = selector(stateNames, 1)("A", "a", "n");
-    var memoA5 = selector(stateNames, 1)("A", "a", "n");
-    var memoA6 = selector(stateNames, 1)("A", "a", "x");
-    expect(memoA3, []);
-    expect(memoA4, ["Anna"]);
-    expect(memoA5, ["Anna"]);
-    expect(memoA6, []);
-    expect(identical(memoA4, memoA5), isTrue);
-    expect(identical(memoA3, memoA6), isTrue);
+      // Same state with another parameter.
+      // Then try reading the previous state, with the same parameter as before.
+      // Result is the same instance.
+      var memoA3 = selector(stateNames, 1)("A", "a", "x");
+      var memoA4 = selector(stateNames, 1)("A", "a", "n");
+      var memoA5 = selector(stateNames, 1)("A", "a", "n");
+      var memoA6 = selector(stateNames, 1)("A", "a", "x");
+      expect(memoA3, []);
+      expect(memoA4, ["Anna"]);
+      expect(memoA5, ["Anna"]);
+      expect(memoA6, []);
+      expect(identical(memoA4, memoA5), isTrue);
+      expect(identical(memoA3, memoA6), isTrue);
 
-    // ---
+      // ---
 
-    // Another state with the same parameter.
-    selector(stateNames, 2)("A", "a", "n");
+      // Another state with the same parameter.
+      selector(stateNames, 2)("A", "a", "n");
 
-    // Try reading the previous state, with the same parameter as before.
-    var memoA7 = selector(stateNames, 1)("A", "a", "x");
-    var memoA8 = selector(stateNames, 1)("A", "a", "n");
-    expect(memoA7, []);
-    expect(memoA8, ["Anna"]);
-    expect(identical(memoA7, memoA3), isFalse);
-    expect(identical(memoA8, memoA4), isFalse);
-  });
+      // Try reading the previous state, with the same parameter as before.
+      var memoA7 = selector(stateNames, 1)("A", "a", "x");
+      var memoA8 = selector(stateNames, 1)("A", "a", "n");
+      expect(memoA7, []);
+      expect(memoA8, ["Anna"]);
+      expect(identical(memoA7, memoA3), isFalse);
+      expect(identical(memoA8, memoA4), isFalse);
+    },
+  );
 
   test(
-      'Changing the second or the first state, it should forget the cached value. '
-      '(2 states with 3 parameters)', () {
-    //
-    var stateNames1 = List<String>.unmodifiable(["A1na", "A2na", "A3nx", "B4na", "B5na", "B6nx"]);
+    'Changing the second or the first state, it should forget the cached value. '
+    '(2 states with 3 parameters)',
+    () {
+      //
+      var stateNames1 = List<String>.unmodifiable([
+        "A1na",
+        "A2na",
+        "A3nx",
+        "B4na",
+        "B5na",
+        "B6nx",
+      ]);
 
-    var selector = cache2states_3params((List<String> names, int limit) =>
-        (String startString, String endString, String containsString) {
-          return names
-              .where((str) =>
-                  str.startsWith(startString) &&
-                  str.endsWith(endString) &&
-                  str.contains(containsString))
-              .take(limit)
-              .toList();
-        });
+      var selector = cache2states_3params(
+        (List<String> names, int limit) =>
+            (String startString, String endString, String containsString) {
+              return names
+                  .where(
+                    (str) =>
+                        str.startsWith(startString) &&
+                        str.endsWith(endString) &&
+                        str.contains(containsString),
+                  )
+                  .take(limit)
+                  .toList();
+            },
+      );
 
-    var memo1 = selector(stateNames1, 1)("A", "a", "n");
-    expect(memo1, ["A1na"]);
+      var memo1 = selector(stateNames1, 1)("A", "a", "n");
+      expect(memo1, ["A1na"]);
 
-    var memo2 = selector(stateNames1, 2)("A", "a", "n");
-    expect(memo2, ["A1na", "A2na"]);
+      var memo2 = selector(stateNames1, 2)("A", "a", "n");
+      expect(memo2, ["A1na", "A2na"]);
 
-    var memo3 = selector(stateNames1, 1)("A", "a", "n");
-    expect(memo3, ["A1na"]);
+      var memo3 = selector(stateNames1, 1)("A", "a", "n");
+      expect(memo3, ["A1na"]);
 
-    var memo4 = selector(stateNames1, 2)("A", "a", "n");
-    expect(memo4, ["A1na", "A2na"]);
+      var memo4 = selector(stateNames1, 2)("A", "a", "n");
+      expect(memo4, ["A1na", "A2na"]);
 
-    expect(identical(memo1, memo3), isFalse);
-    expect(identical(memo2, memo4), isFalse);
+      expect(identical(memo1, memo3), isFalse);
+      expect(identical(memo2, memo4), isFalse);
 
-    // ---
+      // ---
 
-    var stateNames2 = List<String>.unmodifiable(["A1na", "A2na", "A3nx", "B4na", "B5na", "B6nx"]);
+      var stateNames2 = List<String>.unmodifiable([
+        "A1na",
+        "A2na",
+        "A3nx",
+        "B4na",
+        "B5na",
+        "B6nx",
+      ]);
 
-    var memo5 = selector(stateNames1, 1)("A", "a", "n");
-    expect(memo5, ["A1na"]);
+      var memo5 = selector(stateNames1, 1)("A", "a", "n");
+      expect(memo5, ["A1na"]);
 
-    var memo6 = selector(stateNames2, 1)("A", "a", "n");
-    expect(memo6, ["A1na"]);
+      var memo6 = selector(stateNames2, 1)("A", "a", "n");
+      expect(memo6, ["A1na"]);
 
-    var memo7 = selector(stateNames1, 1)("A", "a", "n");
-    expect(memo7, ["A1na"]);
+      var memo7 = selector(stateNames1, 1)("A", "a", "n");
+      expect(memo7, ["A1na"]);
 
-    var memo8 = selector(stateNames2, 1)("A", "a", "n");
-    expect(memo8, ["A1na"]);
+      var memo8 = selector(stateNames2, 1)("A", "a", "n");
+      expect(memo8, ["A1na"]);
 
-    expect(identical(memo5, memo7), isFalse);
-    expect(identical(memo6, memo8), isFalse);
-  });
+      expect(identical(memo5, memo7), isFalse);
+      expect(identical(memo6, memo8), isFalse);
+    },
+  );
 
   test('Test 3 states with 0 parameters.', () {
     //
-    var selector = cache3states((
-      List<String> names,
-      int limit,
-      String startsWith,
-    ) =>
-        () {
-          return names.where((str) => str.startsWith(startsWith)).take(limit).toList();
-        });
+    var selector = cache3states(
+      (List<String> names, int limit, String startsWith) => () {
+        return names
+            .where((str) => str.startsWith(startsWith))
+            .take(limit)
+            .toList();
+      },
+    );
 
     // Same states return the same object as the result.
     var memoA1 = selector(stateNames, 1, "A")();

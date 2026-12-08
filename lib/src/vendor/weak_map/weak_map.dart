@@ -51,9 +51,7 @@ class WeakMap<K, V> {
   final Map<K, V> _map;
   Expando _expando;
 
-  WeakMap()
-      : _map = {},
-        _expando = Expando();
+  WeakMap() : _map = {}, _expando = Expando();
 
   static bool _allowedInExpando(Object? value) =>
       value is! String && value is! num && value is! bool && value != null;
@@ -84,7 +82,7 @@ class WeakMap<K, V> {
   ///
   V? get(K key) => _map.containsKey(key)
       ? //
-      _map[key]
+        _map[key]
       : (_allowedInExpando(key) ? _expando[key!] as V? : null);
 
   /// Returns the value associated with this key.
