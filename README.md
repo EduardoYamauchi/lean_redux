@@ -107,12 +107,12 @@ Or add it to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  lean_redux: ^2.1.0
+  lean_redux: ^2.2.0
 ```
 
-Stable versions come from the `main` branch. Dev versions, like `2.2.0-dev.1`, come from
+Stable versions come from the `main` branch. Dev versions, like `2.3.0-dev.1`, come from
 `dev` and carry what the next stable version will have. pub.dev lists them apart, and an
-app gets one only when its constraint asks for it, as in `lean_redux: ^2.2.0-dev.1`.
+app gets one only when its constraint asks for it, as in `lean_redux: ^2.3.0-dev.1`.
 
 ```dart
 import 'package:lean_redux/lean_redux.dart';

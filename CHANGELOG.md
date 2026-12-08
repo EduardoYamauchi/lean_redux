@@ -1,4 +1,4 @@
-## 2.2.0-dev.1
+## 2.2.0
 
 A lean_redux tab in Flutter DevTools.
 
@@ -20,6 +20,10 @@ A new example app, and a skill for coding agents.
 * `skill/lean-redux` is an Agent Skill that teaches coding agents to write lean_redux
   code: the rules, the connector pattern, the mixins and testing. See "Using an AI
   agent" in the README.
+
+## 2.2.0-dev.1
+
+Prerelease of 2.2.0, with the same changes.
 
 ## 2.1.0
 
