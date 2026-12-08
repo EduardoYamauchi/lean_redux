@@ -473,11 +473,11 @@ These are facts you can check. Each one links to its evidence.
 | Dependencies | Only `flutter` and `meta`, and the Flutter SDK already brings `meta`. CI fails if anything else reaches your app | [`tool/check_dependencies.dart`](tool/check_dependencies.dart), [`test/pubspec_test.dart`](test/pubspec_test.dart) |
 | One way to change the state | Widgets get data and callbacks from a view model, and only actions change the state. Debug builds reject an action whose name doesn't end with `Action` | [`test/action_suffix_test.dart`](test/action_suffix_test.dart), [`test/readme_example_test.dart`](test/readme_example_test.dart) |
 | Line coverage | More than 99% of `lib/`. CI fails below 99% | [CI coverage job](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
-| Platforms | The tests pass on Linux, macOS and Windows, and the web tests in Chrome. On the oldest supported Flutter (3.38.1, with Dart 3.10) and on 3.44 | [CI test matrix](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
+| Platforms | The tests pass on Linux, macOS and Windows, and the web tests in Chrome. On the oldest supported Flutter (3.38.1, with Dart 3.10), on 3.44, and on the latest stable | [CI test matrix](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
 | README examples | Every snippet in this README compiles and runs as a test | [`test/readme_example_test.dart`](test/readme_example_test.dart), [`test/readme_async_example_test.dart`](test/readme_async_example_test.dart), [`test/readme_inspector_example_test.dart`](test/readme_inspector_example_test.dart) |
 | Static analysis | Zero analyzer issues, with infos treated as errors | [`analysis_options.yaml`](analysis_options.yaml) |
 | pub.dev score | 160 of 160 pub points. CI runs pana, the tool pub.dev uses, on the latest stable Flutter and fails below 160 | [CI pub.dev score job](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
-| Supply chain | Every GitHub Action is pinned to a commit hash and kept current by Dependabot. CI installs Flutter from the official repository at a fixed tag, except the pub.dev score job, which tracks the latest stable on purpose | [`.github`](.github) |
+| Supply chain | Every GitHub Action is pinned to a commit hash and kept current by Dependabot. CI installs Flutter from the official repository at a fixed tag, except the pub.dev score job and one test run per platform, which track the latest stable on purpose | [`.github`](.github) |
 | Signed releases | Releases are published from CI with a short-lived token, no stored secret. Each archive on pub.dev, from 2.0.1 on, has a signed SLSA build provenance. Download `https://pub.dev/api/archives/lean_redux-<version>.tar.gz` and run `gh attestation verify lean_redux-<version>.tar.gz --repo EduardoYamauchi/lean_redux` | [`publish.yml`](.github/workflows/publish.yml), [attestations](https://github.com/EduardoYamauchi/lean_redux/attestations) |
 | Repository health | OpenSSF Scorecard runs weekly and on every push | [Scorecard report](https://securityscorecards.dev/viewer/?uri=github.com/EduardoYamauchi/lean_redux) |
 | Vulnerability reports | Report privately, not in a public issue | [SECURITY.md](SECURITY.md) |
@@ -537,8 +537,8 @@ flutter test
 flutter pub deps --json | dart run tool/check_dependencies.dart
 ```
 
-CI runs these on Linux, macOS and Windows, on the oldest supported Flutter (3.38.1, with Dart 3.10) and on
-3.44, plus the web tests in Chrome, the coverage floor and the benchmarks.
+CI runs these on Linux, macOS and Windows, on the oldest supported Flutter (3.38.1, with Dart 3.10), on
+3.44 and on the latest stable, plus the web tests in Chrome, the coverage floor and the benchmarks.
 
 To release, set `version` in `pubspec.yaml`, add the entry to `CHANGELOG.md`, merge, then
 push a tag with the same version:
