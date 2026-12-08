@@ -1,5 +1,5 @@
 name: example
-description: Examples for lean_redux.
+description: A task list that uses the main features of lean_redux.
 publish_to: "none"
 version: 1.0.0+1
 
@@ -12,9 +12,9 @@ dependencies:
     path: ../
   flutter:
     sdk: flutter
+  path_provider: ^2.1.6
 
 dev_dependencies:
-  test: ^1.16.0
   flutter_test:
     sdk: flutter
 

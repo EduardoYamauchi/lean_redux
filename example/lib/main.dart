@@ -1,122 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:lean_redux/lean_redux.dart';
 
-// Developed by Marcelo Glasberg (2019) https://glasberg.dev and https://github.com/marcglasberg
-// For more info: https://asyncredux.com AND https://pub.dev/packages/async_redux
+import 'actions/todo_actions.dart';
+import 'app.dart';
+import 'services/app_persistor.dart';
+import 'services/json_file.dart';
+import 'services/todo_api.dart';
+import 'state/app_state.dart';
+import 'state/todo.dart';
 
-late Store<int> store;
-
-/// This example shows a counter and a button.
-/// When the button is tapped, the counter will increment synchronously.
+/// A task list that uses the main parts of lean_redux. Start with
+/// `state/app_state.dart`, then `actions/`, then `screens/`.
 ///
-/// In this simple example, the app state is simply a number (the counter),
-/// and thus the store is defined as `Store<int>`. The initial state is 0.
-///
-void main() {
-  store = Store<int>(initialState: 0);
-  runApp(const MyApp());
-}
+/// Run it in debug mode and open the lean_redux tab in Flutter DevTools to
+/// watch every action and the state after it.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  // Read what the last run saved, before the first frame.
+  await JsonFile.setUp();
+  final persistor = AppPersistor(JsonFile('tasks'));
+  final initialState = await persistor.readState() ?? AppState(todos: _samples);
 
-  @override
-  Widget build(BuildContext context) => StoreProvider<int>(
-    store: store,
-    child: const MaterialApp(home: CounterConnector()),
+  final store = createStore(
+    initialState: initialState,
+    // The fake server starts with the saved tasks, so they survive a restart.
+    api: TodoApi(initial: initialState.todos),
+    persistor: persistor,
   );
+
+  NavigateAction.setNavigatorKey(navigatorKey);
+
+  // Show the saved tasks at once, and refresh them from the server.
+  store.dispatch(LoadTodosAction());
+
+  runApp(TodoApp(store: store));
 }
 
-/// This action increments the counter by [amount].
-class IncrementAction extends ReduxAction<int> {
-  final int amount;
-
-  IncrementAction({required this.amount});
-
-  @override
-  int reduce() => state + amount;
-}
-
-/// This widget is a connector.
-/// It connects the store to [CounterWidget] (the dumb-widget).
-/// Each time the state changes, it creates a view-model, and compares it
-/// with the view-model created with the previous state.
-/// Only if the view-model changed, the connector rebuilds.
-class CounterConnector extends StatelessWidget {
-  const CounterConnector({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return StoreConnector<int, _Vm>(
-      vm: _Factory.new,
-      builder: (BuildContext context, _Vm vm) =>
-          CounterWidget(counter: vm.counter, onIncrement: vm.onIncrement),
-    );
-  }
-}
-
-/// Factory that creates a view-model for the StoreConnector.
-class _Factory extends VmFactory<int, CounterConnector, _Vm> {
-  @override
-  _Vm fromStore() => _Vm(
-    counter: state,
-    onIncrement: () => dispatch(IncrementAction(amount: 1)),
-  );
-}
-
-/// A view-model is a helper object to a [StoreConnector] widget. It holds the
-/// part of the Store state the corresponding dumb-widget needs, and may also
-/// convert this state part into a more convenient format for the dumb-widget
-/// to work with.
-///
-/// You must implement equals/hashcode for the view-model class to work.
-/// Otherwise, the [StoreConnector] will think the view-model changed everytime,
-/// and thus will rebuild everytime. This won't create any visible problems
-/// to your app, but is inefficient and may be slow.
-///
-/// By extending the [Vm] class you can implement equals/hashcode without
-/// having to override these methods. Instead, simply list all fields
-/// (which are not immutable, like functions) to the [equals] parameter
-/// in the constructor.
-///
-class _Vm extends Vm {
-  _Vm({required this.counter, required this.onIncrement})
-    : super(equals: [counter]);
-
-  final int counter;
-  final VoidCallback onIncrement;
-}
-
-/// This is the "dumb-widget". It has no notion of the store, the state, the
-/// connector or the view-model. It just gets the parameters it needs to display
-/// itself, and callbacks it should call when reacting to the user interface.
-class CounterWidget extends StatelessWidget {
-  const CounterWidget({
-    super.key,
-    required this.counter,
-    required this.onIncrement,
-  });
-
-  final int counter;
-  final VoidCallback onIncrement;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Increment Example')),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text('$counter', style: const TextStyle(fontSize: 30)),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: onIncrement,
-        child: const Icon(Icons.add),
-      ),
-    );
-  }
-}
+const _samples = [
+  Todo(id: 1, title: 'Add a task above'),
+  Todo(id: 2, title: 'Open the lean_redux tab in DevTools'),
+  Todo(id: 3, title: 'Turn on "Server fails" and refresh'),
+  Todo(id: 4, title: 'Read the README', done: true),
+];

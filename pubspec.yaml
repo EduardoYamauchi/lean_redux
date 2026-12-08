@@ -1,6 +1,6 @@
 name: lean_redux
 description: Redux state management for Flutter with sync and async actions, and no third-party dependencies.
-version: 2.1.0
+version: 2.2.0
 repository: https://github.com/EduardoYamauchi/lean_redux
 issue_tracker: https://github.com/EduardoYamauchi/lean_redux/issues
 topics:
