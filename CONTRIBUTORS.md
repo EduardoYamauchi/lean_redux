@@ -108,10 +108,12 @@ documented by a skipped test in `test/optimistic_update_mixin_test.dart`.
 
 1. Open an issue first for anything bigger than a small fix, so we can agree on the
    approach.
-2. Keep the dependency rule: no new packages. If you need something, write it with the
+2. Branch from `dev` and open the pull request against `dev`. `main` only holds what
+   shipped as a stable version.
+3. Keep the dependency rule: no new packages. If you need something, write it with the
    Dart SDK, or vendor it with its license, like `lib/src/vendor/weak_map`.
-3. Add tests. CI fails if line coverage drops below its current floor.
-4. Before opening the pull request, run:
+4. Add tests. CI fails if line coverage drops below its current floor.
+5. Before opening the pull request, run:
 
    ```bash
    dart format $(git ls-files 'lib/*.dart' 'test/*.dart' 'tool/*.dart')
@@ -120,6 +122,6 @@ documented by a skipped test in `test/optimistic_update_mixin_test.dart`.
    flutter pub deps --json | dart run tool/check_dependencies.dart
    ```
 
-5. If you change an example in the README, change `test/readme_example_test.dart` too.
+6. If you change an example in the README, change `test/readme_example_test.dart` too.
 
 All code, comments, docs and commit messages are in English.

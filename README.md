@@ -110,6 +110,10 @@ dependencies:
   lean_redux: ^2.1.0
 ```
 
+Stable versions come from the `main` branch. Dev versions, like `2.2.0-dev.1`, come from
+`dev` and carry what the next stable version will have. pub.dev lists them apart, and an
+app gets one only when its constraint asks for it, as in `lean_redux: ^2.2.0-dev.1`.
+
 ```dart
 import 'package:lean_redux/lean_redux.dart';
 ```
@@ -559,11 +563,24 @@ flutter pub deps --json | dart run tool/check_dependencies.dart
 CI runs these on Linux, macOS and Windows, on the oldest supported Flutter (3.38.1, with Dart 3.10), on
 3.44 and on the latest stable, plus the web tests in Chrome, the coverage floor and the benchmarks.
 
-To release, set `version` in `pubspec.yaml`, add the entry to `CHANGELOG.md`, merge, then
-push a tag with the same version:
+Work happens on `dev`, and pull requests go there too. `main` moves only when a stable
+version ships.
+
+To publish a dev version, set `version` in `pubspec.yaml` to the next version with a
+`-dev.N` suffix, add its entry to `CHANGELOG.md`, and tag that commit on `dev`:
 
 ```bash
-git tag v1.2.3 && git push origin v1.2.3
+git tag v1.3.0-dev.1 && git push origin v1.3.0-dev.1
+```
+
+To publish a stable version, drop the suffix on `dev` and write the entry for the whole
+version. Merge `dev` into `main` through a pull request with a merge commit (a squash
+would leave the two branches with different histories). Then tag `main` and bring `dev`
+up to it:
+
+```bash
+git checkout main && git pull && git tag v1.3.0 && git push origin v1.3.0
+git checkout dev && git merge --ff-only main && git push origin dev
 ```
 
 The images in `doc/images` are rendered from the HTML in `doc/images/src` with
@@ -577,9 +594,10 @@ bash tool/build_devtools_extension.sh
 ```
 
 The [publish workflow](.github/workflows/publish.yml) checks that the tag matches
-`pubspec.yaml`, builds the extension and publishes to pub.dev, so the provenance covers
-the extension too. It holds no secret: pub.dev trusts a short-lived GitHub token that only
-this repository can get for a version tag.
+`pubspec.yaml` and sits on the right branch (`main` for stable, `dev` for dev), builds
+the extension and publishes to pub.dev, so the provenance covers the extension too. It
+holds no secret: pub.dev trusts a short-lived GitHub token that only this repository can
+get for a version tag.
 
 ## Contributing
 

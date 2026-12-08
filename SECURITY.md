@@ -36,4 +36,5 @@ gh attestation verify lean_redux-2.1.0.tar.gz --repo EduardoYamauchi/lean_redux
 
 ## Supported versions
 
-Only the latest published version receives fixes.
+Only the latest stable version receives fixes. Dev versions (ending in `-dev.N`) are
+previews of the next one, and each is replaced by the next dev or stable version.

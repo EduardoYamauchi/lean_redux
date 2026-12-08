@@ -4,6 +4,10 @@ name: Publish
 # without any stored secret: it checks a short-lived GitHub OIDC token, and only for
 # this repository, a tag matching v{{version}} and the pub.dev environment.
 #
+# There are two channels. A stable tag (v1.2.3) must point to a commit on main. A
+# dev tag (v1.2.3-dev.4) must point to a commit on dev, and pub.dev lists it as a
+# prerelease: apps get it only when their constraint asks for it.
+#
 # Running it by hand builds the DevTools extension and the package archive, and
 # checks them, without publishing.
 #
@@ -17,6 +21,7 @@ on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-dev.[0-9]+'
   workflow_dispatch:
 
 permissions:
@@ -32,15 +37,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - id: check
         env:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: |
           version="$(sed -n 's/^version: *//p' pubspec.yaml)"
-          if [ "$REF_TYPE" = tag ] && [ "$REF_NAME" != "v$version" ]; then
-            echo "::error::Tag $REF_NAME does not match version $version in pubspec.yaml"
-            exit 1
+          if [ "$REF_TYPE" = tag ]; then
+            if [ "$REF_NAME" != "v$version" ]; then
+              echo "::error::Tag $REF_NAME does not match version $version in pubspec.yaml"
+              exit 1
+            fi
+            case "$version" in
+              *-dev.*) branch=dev ;;
+              *-*)
+                echo "::error::Version $version is neither stable (1.2.3) nor dev (1.2.3-dev.4)"
+                exit 1 ;;
+              *) branch=main ;;
+            esac
+            git fetch --quiet --no-tags origin "$branch"
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+              echo "::error::Tag $REF_NAME points to a commit that is not on $branch"
+              exit 1
+            fi
           fi
           status="$(curl -s -o /dev/null -w '%{http_code}' "https://pub.dev/api/packages/lean_redux/versions/$version")"
           case "$status" in
