@@ -454,6 +454,11 @@ The inspector reads these values only when you look, and release builds skip the
 lean_redux adds a **lean_redux** tab to Flutter DevTools. Run your app in debug mode, open
 DevTools, and enable the extension the first time it asks.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/devtools.gif" width="100%"
+       alt="The example app next to the lean_redux DevTools tab: each tap shows up as an action, selecting AddTodoAction opens the state after it with the new task highlighted, and a failed LoadTodosAction shows its error.">
+</p>
+
 - The action list shows every dispatch as it happens, newest first, with its duration
   and whether it failed. An error that `wrapError` swallowed gets a warning icon.
 - Select an action to see its error and the state after it, with the fields it changed
