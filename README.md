@@ -107,7 +107,7 @@ Or add it to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  lean_redux: ^2.2.0
+  lean_redux: ^2.2.1
 ```
 
 Stable versions come from the `main` branch. Dev versions, like `2.3.0-dev.1`, come from
