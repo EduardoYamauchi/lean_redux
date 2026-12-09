@@ -1,3 +1,9 @@
+## 2.2.2
+
+No changes to the code. lean_redux has a website, https://yamauchi.dev/lean_redux. The
+README links to it and the package page on pub.dev shows it as the homepage. The
+throttle tests no longer depend on how fast the machine runs them.
+
 ## 2.2.1
 
 No changes to the code. The README shows the example app and the DevTools tab in GIFs,
