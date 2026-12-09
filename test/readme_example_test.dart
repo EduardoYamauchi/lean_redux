@@ -1,5 +1,6 @@
 // Keeps the README honest: the code here is the code shown in README.md.
 // If you change an example there, change it here too.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -214,19 +215,17 @@ void main() {
     );
     expect(find.text('0'), findsOneWidget);
 
-    // The description is pending: the widget shows a spinner.
-    await tester.runAsync(() async {
-      fetch = () => Future.delayed(
-        const Duration(milliseconds: 50),
-        () => 'One is a number',
-      );
-      await tester.tap(find.byType(FloatingActionButton));
-      await tester.pump();
-      expect(find.text('1'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    // The description is pending: the widget shows a spinner. The test
+    // decides when the call returns, so no real timer is involved.
+    final description = Completer<String>();
+    fetch = () => description.future;
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pump();
+    expect(find.text('1'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
+    description.complete('One is a number');
+    await tester.pump();
     await tester.pump();
 
     expect(find.byType(CircularProgressIndicator), findsNothing);

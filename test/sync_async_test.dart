@@ -170,6 +170,7 @@ void main() {
       'which dispatches another ASYNC action. '
       'The second reducer finishes AFTER the first.', () async {
     states = [];
+    test5BFinished = Completer<void>();
     var storeTester = StoreTester<AppState>(
       initialState: AppState.initialState(),
     );
@@ -473,12 +474,20 @@ class Test5BAction extends ReduxAction<AppState> {
     states.add(state);
     return state.copy(state.text + 'B');
   }
+
+  @override
+  void after() => test5BFinished.complete();
 }
+
+/// Lets [Test5CAction] finish only after [Test5BAction], however late the
+/// timers run on the machine.
+Completer<void> test5BFinished = Completer<void>();
 
 class Test5CAction extends ReduxAction<AppState> {
   @override
   Future<AppState> reduce() async {
     await Future.delayed(const Duration(milliseconds: 200));
+    await test5BFinished.future;
     return state.copy(state.text + 'C');
   }
 }

@@ -1,3 +1,8 @@
+## 2.2.3
+
+No changes to the code. The persistence, throttle and action order tests no longer
+depend on how late a timer fires, so CI stays green on slow runners.
+
 ## 2.2.2
 
 No changes to the code. lean_redux has a website, https://yamauchi.dev/lean_redux. The

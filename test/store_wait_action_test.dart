@@ -233,13 +233,15 @@ void main() {
 
         expect(store.state.count, 1);
 
-        store.dispatch(AnotherDelayedAction(123, delayMillis: 100));
+        // The faster action is dispatched first, so its timer always fires
+        // first, even if the machine stalls between the two dispatches.
         store.dispatch(DelayedAction(1000, delayMillis: 10));
+        store.dispatch(AnotherDelayedAction(123, delayMillis: 100));
 
         expect(store.state.count, 1);
-        await store.waitActionType(DelayedAction, timeoutMillis: 2000);
+        await store.waitActionType(DelayedAction, timeoutMillis: 30000);
         expect(store.state.count, 1001);
-        await store.waitActionType(AnotherDelayedAction, timeoutMillis: 2000);
+        await store.waitActionType(AnotherDelayedAction, timeoutMillis: 30000);
         expect(store.state.count, 1124);
       });
 
