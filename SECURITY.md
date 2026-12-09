@@ -30,8 +30,8 @@ Every version from 2.0.1 on is published from CI, and its archive on pub.dev has
 signed SLSA build provenance. To check one:
 
 ```bash
-curl -LO https://pub.dev/api/archives/lean_redux-2.2.2.tar.gz
-gh attestation verify lean_redux-2.2.2.tar.gz --repo EduardoYamauchi/lean_redux
+curl -LO https://pub.dev/api/archives/lean_redux-2.2.3.tar.gz
+gh attestation verify lean_redux-2.2.3.tar.gz --repo EduardoYamauchi/lean_redux
 ```
 
 ## Supported versions
