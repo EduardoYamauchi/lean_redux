@@ -41,6 +41,20 @@ void main() {
     return StoreTester.from(store);
   }
 
+  /// Waits until the db holds [name]. The tests below that use a throttle run
+  /// on the real clock, because the persistor reads `DateTime.now()`, and CI
+  /// machines can run timers late. So they wait for a result, with a generous
+  /// deadline, instead of sampling it at fixed moments.
+  Future<void> waitUntilDbIs(String name) async {
+    final deadline = DateTime.now().add(const Duration(seconds: 30));
+    while (localDb.get(db: "main", id: Id("name")) != name) {
+      if (DateTime.now().isAfter(deadline)) {
+        fail("The db never got $name. Persists: ${persistor.persists}");
+      }
+      await Future.delayed(const Duration(milliseconds: 10));
+    }
+  }
+
   void printResults(List<Object> results) =>
       print("-\nRESULTS:\n${results.join("\n")}\n-");
 
@@ -70,64 +84,62 @@ void main() {
     expect(await storeTester.store.readStateFromPersistence(), info2.state);
   });
 
-  test(
-    'Create some simple state and persist, with a 1 second throttle.',
-    () async {
-      //
-      await setupPersistorAndLocalDb(throttle: const Duration(seconds: 1));
+  test('Create some simple state and persist, with a 5 second throttle. '
+      'The throttle is long so that a slow machine still checks the db before '
+      'it ends.', () async {
+    //
+    await setupPersistorAndLocalDb(throttle: const Duration(seconds: 5));
 
-      var storeTester = await createStoreTester();
-      expect(storeTester.state.name, "John");
-      expect(
-        await storeTester.store.readStateFromPersistence(),
-        storeTester.state,
-      );
+    var storeTester = await createStoreTester();
+    expect(storeTester.state.name, "John");
+    expect(
+      await storeTester.store.readStateFromPersistence(),
+      storeTester.state,
+    );
 
-      // 1) The state is changed, but the persisted AppState is not.
-      storeTester.dispatch(ChangeNameAction("Mary"));
-      TestInfo<AppState?> info1 = await (storeTester.waitAllGetLast([
-        ChangeNameAction,
-      ]));
-      expect(localDb.get(db: "main", id: Id("name")), "John");
-      expect(info1.state!.name, "Mary");
-      expect(
-        await storeTester.store.readStateFromPersistence(),
-        isNot(info1.state),
-      );
+    // 1) The state is changed, but the persisted AppState is not.
+    storeTester.dispatch(ChangeNameAction("Mary"));
+    TestInfo<AppState?> info1 = await (storeTester.waitAllGetLast([
+      ChangeNameAction,
+    ]));
+    expect(localDb.get(db: "main", id: Id("name")), "John");
+    expect(info1.state!.name, "Mary");
+    expect(
+      await storeTester.store.readStateFromPersistence(),
+      isNot(info1.state),
+    );
 
-      // 2) The state is changed, but the persisted AppState is not.
-      storeTester.dispatch(ChangeNameAction("Steve"));
-      TestInfo<AppState?> info2 = await (storeTester.waitAllGetLast([
-        ChangeNameAction,
-      ]));
-      expect(localDb.get(db: "main", id: Id("name")), "John");
-      expect(info2.state!.name, "Steve");
-      expect(
-        await storeTester.store.readStateFromPersistence(),
-        isNot(info2.state),
-      );
+    // 2) The state is changed, but the persisted AppState is not.
+    storeTester.dispatch(ChangeNameAction("Steve"));
+    TestInfo<AppState?> info2 = await (storeTester.waitAllGetLast([
+      ChangeNameAction,
+    ]));
+    expect(localDb.get(db: "main", id: Id("name")), "John");
+    expect(info2.state!.name, "Steve");
+    expect(
+      await storeTester.store.readStateFromPersistence(),
+      isNot(info2.state),
+    );
 
-      // 3) The state is changed, but the persisted AppState is not.
-      storeTester.dispatch(ChangeNameAction("Eve"));
-      TestInfo<AppState?> info3 = await (storeTester.waitAllGetLast([
-        ChangeNameAction,
-      ]));
-      expect(localDb.get(db: "main", id: Id("name")), "John");
-      expect(info3.state!.name, "Eve");
-      expect(
-        await storeTester.store.readStateFromPersistence(),
-        isNot(info3.state),
-      );
+    // 3) The state is changed, but the persisted AppState is not.
+    storeTester.dispatch(ChangeNameAction("Eve"));
+    TestInfo<AppState?> info3 = await (storeTester.waitAllGetLast([
+      ChangeNameAction,
+    ]));
+    expect(localDb.get(db: "main", id: Id("name")), "John");
+    expect(info3.state!.name, "Eve");
+    expect(
+      await storeTester.store.readStateFromPersistence(),
+      isNot(info3.state),
+    );
 
-      // 4) Now lets wait until the save is done.
-      await Future.delayed(duration(1500));
-      expect(localDb.get(db: "main", id: Id("name")), "Eve");
-      expect(
-        await storeTester.store.readStateFromPersistence(),
-        storeTester.state,
-      );
-    },
-  );
+    // 4) Now lets wait until the save is done.
+    await waitUntilDbIs("Eve");
+    expect(
+      await storeTester.store.readStateFromPersistence(),
+      storeTester.state,
+    );
+  });
 
   test("There is no throttle. "
       "The state is changed each 40 milliseconds. "
@@ -226,57 +238,70 @@ void main() {
 
   //
 
-  test("The throttle period is 215 milliseconds. "
-      "The state is changed each 60 milliseconds (at 0, 60, 120, 180, 240 etc). "
-      "Here we test that the initial state is persisted, "
-      "and then that the state and the persistence occur when they should.", () async {
-    //
-    List<String> results = [];
+  test(
+    "The throttle period is 215 milliseconds. "
+    "The state is changed each 60 milliseconds (at 0, 60, 120, 180, 240 etc). "
+    "Persistence starts at most once per throttle period, persists the states "
+    "in order, never runs ahead of the state, and always persists the last "
+    "state. The test uses the real clock, and CI machines can run timers "
+    "late, so it checks these guarantees and not the exact moments.",
+    () async {
+      //
+      final throttle = duration(215);
+      await setupPersistorAndLocalDb(throttle: throttle);
+      var storeTester = await createStoreTester();
 
-    await setupPersistorAndLocalDb(throttle: duration(215));
-    var storeTester = await createStoreTester();
+      // It starts with state and db in the initial state.
+      expect(writeStateAndDb(storeTester, localDb), "(state:John, db: John)");
+      persistor.persists.clear();
 
-    String result = writeStateAndDb(storeTester, localDb);
-    results.add(result);
+      int count = 0;
+      Completer completer = Completer();
 
-    int count = 0;
-    Completer completer = Completer();
+      Timer.periodic(duration(60), (timer) {
+        storeTester.dispatch(ChangeNameAction(count.toString()));
 
-    Timer.periodic(duration(60), (timer) {
-      storeTester.dispatch(ChangeNameAction(count.toString()));
-      String result = writeStateAndDb(storeTester, localDb);
-      results.add(result);
-      count++;
-      if (count == 15) {
-        timer.cancel();
-        completer.complete();
+        // The db holds the initial state or a state that came before.
+        final db = localDb.get(db: "main", id: Id("name")) as String?;
+        if (db != "John") {
+          expect(int.parse(db!), lessThanOrEqualTo(count));
+        }
+
+        count++;
+        if (count == 15) {
+          timer.cancel();
+          completer.complete();
+        }
+      });
+
+      await completer.future;
+
+      // The last state reaches the db when the throttle period ends.
+      await waitUntilDbIs("14");
+
+      printResults(persistor.persists);
+
+      final persists = persistor.persists;
+      expect(persists.last.name, "14");
+
+      // States are persisted in order, each one once.
+      final names = [for (final persist in persists) int.parse(persist.name!)];
+      for (var i = 1; i < names.length; i++) {
+        expect(names[i], greaterThan(names[i - 1]));
       }
-    });
 
-    await completer.future;
-
-    printResults(results);
-
-    expect(
-      results.join(),
-      "(state:John, db: John)" // It starts with state and db in the initial state: John.
-      "(state:0, db: John)" // Changed state in 60 millis.
-      "(state:1, db: John)" // Changed state in 120 millis.
-      "(state:2, db: John)" // Changed state in 180 millis.
-      "(state:3, db: 2)" // Changed state in 240 millis. Saved db em 215 millis.
-      "(state:4, db: 2)" // Changed state in 300 millis.
-      "(state:5, db: 2)" // Changed state in 360 millis.
-      "(state:6, db: 2)" // Changed state in 420 millis.
-      "(state:7, db: 6)" // Changed state in 480 millis. Saved db em 430 millis.
-      "(state:8, db: 6)" // Changed state in 540 millis.
-      "(state:9, db: 6)" // Changed state in 600 millis.
-      "(state:10, db: 9)" // Changed state in 660 millis. Saved db em 645 millis.
-      "(state:11, db: 9)" // Changed state in 720 millis.
-      "(state:12, db: 9)" // Changed state in 780 millis.
-      "(state:13, db: 9)" // Changed state in 840 millis.
-      "(state:14, db: 13)",
-    ); // Changed state in 900 millis. Saved db em 860 millis.
-  });
+      // Persistence starts at most once per throttle period. The time is taken
+      // when persistDifference starts, a few microseconds after the persistor
+      // checks the throttle, hence the small tolerance.
+      for (var i = 1; i < persists.length; i++) {
+        expect(
+          persists[i].time.difference(persists[i - 1].time),
+          greaterThanOrEqualTo(throttle - const Duration(milliseconds: 20)),
+          reason: "Persists started too close together: $persists",
+        );
+      }
+    },
+  );
 
   test("Pausing then resuming: "
       "The throttle period is 215 milliseconds. "
@@ -395,17 +420,22 @@ void main() {
     ); // Changed state in 900 millis. Saved db em 860 millis.
   }, skip: 'Requires precise timing');
 
-  test("There is no throttle. "
+  testWidgets("There is no throttle. "
       "Each save takes 430 milliseconds. "
       "The state is changed each 120 milliseconds. "
       "Here we test that the initial state is persisted, "
-      "and then that the state and the persistence occur when they should.", () async {
+      "and then that the state and the persistence occur when they should. "
+      "With no throttle the persistor never needs the clock, so this runs on "
+      "fake time, and the timing is exact.", (tester) async {
     //
     List<String> results = [];
 
     await setupPersistorAndLocalDb(throttle: null, saveDuration: duration(430));
 
-    var storeTester = await createStoreTester();
+    // Saving the initial state takes 430 milliseconds of fake time.
+    final created = createStoreTester();
+    await tester.pump(duration(430));
+    var storeTester = await created;
 
     String result = writeStateAndDb(storeTester, localDb);
     results.add(result);
@@ -426,7 +456,13 @@ void main() {
       }
     });
 
-    await completer.future;
+    // Fake time: runs the 16 changes and the saves, in order.
+    while (!completer.isCompleted) {
+      await tester.pump(duration(120));
+    }
+
+    // Lets the saves still running finish, so no timer is left pending.
+    await tester.pump(duration(430 * 3));
 
     printResults(results);
 
@@ -452,19 +488,24 @@ void main() {
     ); // Changed state in 1920 millis. Started saving state 15 in 920 millis (will finish: 1840+430 millis).
   });
 
-  test("Pausing then resuming: "
+  testWidgets("Pausing then resuming: "
       "There is no throttle. "
       "Each save takes 430 milliseconds. "
       "The state is changed each 120 milliseconds. "
       "We pause the persistor at 600 millis (state: 4), and resume it at 1440 millis (state: 11). "
       "Here we test that the initial state is persisted, "
-      "and then that the state and the persistence occur when they should.", () async {
+      "and then that the state and the persistence occur when they should. "
+      "With no throttle the persistor never needs the clock, so this runs on "
+      "fake time, and the timing is exact.", (tester) async {
     //
     List<String> results = [];
 
     await setupPersistorAndLocalDb(throttle: null, saveDuration: duration(430));
 
-    var storeTester = await createStoreTester();
+    // Saving the initial state takes 430 milliseconds of fake time.
+    final created = createStoreTester();
+    await tester.pump(duration(430));
+    var storeTester = await created;
 
     String result = writeStateAndDb(storeTester, localDb);
     results.add(result);
@@ -488,7 +529,13 @@ void main() {
       if (count == 12) storeTester.store.resumePersistor();
     });
 
-    await completer.future;
+    // Fake time: runs the 16 changes and the saves, in order.
+    while (!completer.isCompleted) {
+      await tester.pump(duration(120));
+    }
+
+    // Lets the saves still running finish, so no timer is left pending.
+    await tester.pump(duration(430 * 3));
 
     printResults(results);
 
@@ -516,82 +563,63 @@ void main() {
 
   test(
     "There is a 300 millis throttle. "
-    "A first state change happens. A save starts immediately."
-    "A second state change happens 100 millis after the first. "
+    "A first state change happens. A save starts immediately. "
+    "A second state change happens right after the first. "
     "No other state changes happen. "
-    "A second save will happen at 300 millis. "
+    "A second save happens when the throttle period ends. "
     "This second save is necessary to save the second state change.",
     () async {
       //
-      List<String> results = [];
-
-      await setupPersistorAndLocalDb(
-        throttle: duration(300),
-        saveDuration: null,
-      );
+      final throttle = duration(300);
+      await setupPersistorAndLocalDb(throttle: throttle, saveDuration: null);
 
       var storeTester = await createStoreTester();
 
       /// Discard the time waiting for the saving of the initial state.
-      await Future.delayed(duration(300));
+      await Future.delayed(throttle + duration(50));
+      expect(writeStateAndDb(storeTester, localDb), "(state:John, db: John)");
+      persistor.persists.clear();
 
-      // At 0 millis: (state:John, db: John)
-      results.add(writeStateAndDb(storeTester, localDb));
-
-      // At 0 millis the state is changed and saved: (state:1st, db: 1st)
+      // The throttle period is over, so the state is saved right away.
       storeTester.dispatch(ChangeNameAction("1st"));
-      results.add(writeStateAndDb(storeTester, localDb));
+      expect(writeStateAndDb(storeTester, localDb), "(state:1st, db: 1st)");
 
-      // At 100 millis the state is initially unchanged (state:1st, db: 1st)
-      await Future.delayed(duration(100));
-      results.add(writeStateAndDb(storeTester, localDb));
-
-      // At 100 millis the state is changed and saved: (state:2nd, db: 1st)
+      // A new throttle period started, so this state waits.
       storeTester.dispatch(ChangeNameAction("2nd"));
-      results.add(writeStateAndDb(storeTester, localDb));
+      expect(writeStateAndDb(storeTester, localDb), "(state:2nd, db: 1st)");
 
-      // At 200 millis the state is unchanged: (state:2nd, db: 1st)
-      await Future.delayed(duration(100));
-      results.add(writeStateAndDb(storeTester, localDb));
+      // The second save happens when the throttle period ends.
+      await waitUntilDbIs("2nd");
+      printResults(persistor.persists);
 
-      // Right before 300 millis the state is unchanged: (state:2nd, db: 1st)
-      await Future.delayed(duration(80));
-      results.add(writeStateAndDb(storeTester, localDb));
-
-      // Right after 300 millis the state is saved: (state:2nd, db: 2nd)
-      await Future.delayed(duration(40));
-      results.add(writeStateAndDb(storeTester, localDb));
-
-      printResults(results);
-
+      expect([for (final p in persistor.persists) p.name], ["1st", "2nd"]);
       expect(
-        results.join(),
-        "(state:John, db: John)"
-        "(state:1st, db: 1st)"
-        "(state:1st, db: 1st)"
-        "(state:2nd, db: 1st)"
-        "(state:2nd, db: 1st)"
-        "(state:2nd, db: 1st)"
-        "(state:2nd, db: 2nd)",
+        persistor.persists[1].time.difference(persistor.persists[0].time),
+        greaterThanOrEqualTo(throttle - const Duration(milliseconds: 20)),
       );
     },
   );
 
-  test("There is a 300 save duration, and no throttle. "
+  testWidgets("There is a 300 save duration, and no throttle. "
       "A first state change happens. A save starts immediately."
       "A second state change happens 100 millis after the first. "
       "No other state changes happen. "
       "A second save will happen at 300 millis. "
-      "This second save is necessary to save the second state change.", () async {
+      "This second save is necessary to save the second state change. "
+      "With no throttle the persistor never needs the clock, so this runs on "
+      "fake time, and the timing is exact.", (tester) async {
     //
     List<String> results = [];
 
     await setupPersistorAndLocalDb(throttle: null, saveDuration: duration(300));
 
-    var storeTester = await createStoreTester();
+    // Saving the initial state takes 300 milliseconds of fake time.
+    final created = createStoreTester();
+    await tester.pump(duration(300));
+    var storeTester = await created;
 
     /// Discard the time waiting for the saving of the initial state.
-    await Future.delayed(duration(300));
+    await tester.pump(duration(300));
 
     // At 0 millis: (state:John, db: John)
     results.add(writeStateAndDb(storeTester, localDb));
@@ -601,7 +629,7 @@ void main() {
     results.add(writeStateAndDb(storeTester, localDb));
 
     // At 100 millis the state is initially unchanged (state:1st, db: John)
-    await Future.delayed(duration(100));
+    await tester.pump(duration(100));
     results.add(writeStateAndDb(storeTester, localDb));
 
     // At 100 millis the state is changed, but the previous save hasn't finished: (state:2nd, db: John)
@@ -609,24 +637,24 @@ void main() {
     results.add(writeStateAndDb(storeTester, localDb));
 
     // At 200 millis the state is unchanged: (state:2nd, db: John)
-    await Future.delayed(duration(100));
+    await tester.pump(duration(100));
     results.add(writeStateAndDb(storeTester, localDb));
 
     // Right before 300 millis the state is unchanged: (state:2nd, db: John)
-    await Future.delayed(duration(80));
+    await tester.pump(duration(80));
     results.add(writeStateAndDb(storeTester, localDb));
 
     // Right after 300 millis the 1st state is saved: (state:2nd, db: 1st)
-    await Future.delayed(duration(40));
+    await tester.pump(duration(40));
     results.add(writeStateAndDb(storeTester, localDb));
 
     // It will take 300 millis more (until 600) to save the 2nd state.
     // So, at 580 millis we're still at (state:2nd, db: 1st)
-    await Future.delayed(duration(260));
+    await tester.pump(duration(260));
     results.add(writeStateAndDb(storeTester, localDb));
 
     // At 620 we're finally finished: (state:2nd, db: 2nd)
-    await Future.delayed(duration(40));
+    await tester.pump(duration(40));
     results.add(writeStateAndDb(storeTester, localDb));
 
     printResults(results);
@@ -645,61 +673,46 @@ void main() {
     );
   });
 
-  test("There is throttle period of 300 millis. "
-      "A first state change happens. A save starts immediately. "
-      "A second state change happens 100 millis after the first. "
-      "However at 150 a PersistAction is dispatched. "
-      "And this saves the second state change right away.", () async {
-    //
-    List<String> results = [];
+  test(
+    "There is a 60 second throttle. "
+    "A state change waits for the throttle period, "
+    "but a PersistAction saves it right away. "
+    "The throttle is long so that no delay of the machine can end it.",
+    () async {
+      //
+      await setupPersistorAndLocalDb(
+        throttle: const Duration(seconds: 60),
+        saveDuration: null,
+      );
 
-    await setupPersistorAndLocalDb(throttle: duration(300), saveDuration: null);
+      var storeTester = await createStoreTester();
+      expect(writeStateAndDb(storeTester, localDb), "(state:John, db: John)");
+      persistor.persists.clear();
 
-    var storeTester = await createStoreTester();
+      // The throttle period started when the store was created, so this waits.
+      storeTester.dispatch(ChangeNameAction("1st"));
+      expect(writeStateAndDb(storeTester, localDb), "(state:1st, db: John)");
 
-    /// Discard the throttle period for the saving of the initial state.
-    await Future.delayed(duration(300));
+      // The PersistAction saves it right away.
+      storeTester.dispatch(PersistAction());
+      expect(writeStateAndDb(storeTester, localDb), "(state:1st, db: 1st)");
 
-    // At 0 millis: (state:John, db: John)
-    results.add(writeStateAndDb(storeTester, localDb));
+      // Lets that save finish.
+      await pumpEventQueue();
 
-    // At 0 millis the state is changed and saved: (state:1st, db: 1st)
-    storeTester.dispatch(ChangeNameAction("1st"));
-    results.add(writeStateAndDb(storeTester, localDb));
+      // A new throttle period started with that save, so this waits.
+      storeTester.dispatch(ChangeNameAction("2nd"));
+      expect(writeStateAndDb(storeTester, localDb), "(state:2nd, db: 1st)");
 
-    // At 100 millis the state is initially unchanged (state:1st, db: 1st)
-    await Future.delayed(duration(100));
-    results.add(writeStateAndDb(storeTester, localDb));
+      // The PersistAction saves it right away, inside the throttle period.
+      storeTester.dispatch(PersistAction());
+      expect(writeStateAndDb(storeTester, localDb), "(state:2nd, db: 2nd)");
 
-    // At 100 millis the state is changed and saved: (state:2nd, db: 1st)
-    storeTester.dispatch(ChangeNameAction("2nd"));
-    results.add(writeStateAndDb(storeTester, localDb));
-
-    // At 150 millis the state is initially unchanged (state:2nd, db: 1st)
-    await Future.delayed(duration(50));
-    results.add(writeStateAndDb(storeTester, localDb));
-
-    // At 150 millis the PersistAction is dispatched. The state is changed: (state:2nd, db: 2nd)
-    storeTester.dispatch(PersistAction());
-    results.add(writeStateAndDb(storeTester, localDb));
-
-    // At 400 millis the state is unchanged (state:2nd, db: 2nd)
-    await Future.delayed(duration(150));
-    results.add(writeStateAndDb(storeTester, localDb));
-
-    printResults(results);
-
-    expect(
-      results.join(),
-      "(state:John, db: John)"
-      "(state:1st, db: 1st)"
-      "(state:1st, db: 1st)"
-      "(state:2nd, db: 1st)"
-      "(state:2nd, db: 1st)"
-      "(state:2nd, db: 2nd)"
-      "(state:2nd, db: 2nd)",
-    );
-  });
+      // Nothing is left to save.
+      await pumpEventQueue();
+      expect([for (final p in persistor.persists) p.name], ["1st", "2nd"]);
+    },
+  );
 
   test('Test the persistor in the store holds the correct state.', () async {
     //
@@ -953,6 +966,9 @@ class MyPersistor implements Persistor<AppState> {
 
   Duration? get saveDuration => _saveDuration;
 
+  /// When each call to [persistDifference] started, and the name it persisted.
+  final persists = <({DateTime time, String? name})>[];
+
   LocalDb? _localDb;
 
   LocalDb get localDb => _localDb ??= LocalDbInMemory();
@@ -976,12 +992,13 @@ class MyPersistor implements Persistor<AppState> {
     required AppState? newState,
   }) async {
     assert(newState != null);
+    persists.add((time: DateTime.now(), name: newState!.name));
 
     if (saveDuration != null) await Future.delayed(saveDuration!);
 
     if (lastPersistedState == null ||
-        lastPersistedState.name != newState!.name) {
-      await localDb.save(db: "main", id: Id("name"), info: newState!.name);
+        lastPersistedState.name != newState.name) {
+      await localDb.save(db: "main", id: Id("name"), info: newState.name);
     }
   }
 

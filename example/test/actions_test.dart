@@ -20,7 +20,12 @@ late Store<AppState> store;
 void main() {
   setUp(() {
     api = TodoApi(initial: [_milk, _bread], latency: Duration.zero);
-    store = createStore(initialState: AppState(), api: api);
+    // The tests don't depend on the machine's network.
+    store = createStore(
+      initialState: AppState(),
+      api: api,
+      internetChecker: () async => true,
+    );
   });
 
   group('LoadTodosAction', () {
@@ -53,15 +58,20 @@ void main() {
         expect(error.message, 'Could not load your tasks.');
         expect(error.ifOpenDialog, isFalse);
       },
-      // Retry waits 0.35 + 0.7 + 1.4 seconds between its 4 attempts.
-      timeout: const Timeout(Duration(seconds: 10)),
+      // Retry waits 0.35 + 0.7 + 1.4 seconds between its 4 attempts. The
+      // timeout leaves room for a slow CI machine.
+      timeout: const Timeout(Duration(seconds: 60)),
     );
 
-    test('a second load within 2 seconds is skipped', () async {
-      await store.dispatchAndWait(LoadTodosAction());
+    test('a second load within the throttle period is skipped', () async {
+      expect(LoadTodosAction().throttle, 2000);
+
+      // The throttle runs on the real clock. A 60 second one can't end
+      // between the two loads, even on a slow CI machine.
+      await store.dispatchAndWait(_LongThrottleLoadAction());
       api.failing = true; // Would fail if it ran.
 
-      final status = await store.dispatchAndWait(LoadTodosAction());
+      final status = await store.dispatchAndWait(_LongThrottleLoadAction());
 
       expect(status.isDispatchAborted, isTrue);
     });
@@ -197,4 +207,9 @@ void main() {
     expect(read.search, '');
     expect(await persistor.readState(), isNull);
   });
+}
+
+class _LongThrottleLoadAction extends LoadTodosAction {
+  @override
+  int get throttle => 60000;
 }

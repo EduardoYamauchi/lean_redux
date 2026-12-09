@@ -49,18 +49,33 @@ class DefaultThrottleAction extends ReduxAction<int> with Throttle<int> {
   int reduce() => state + 1;
 }
 
+// The tests below run on the real clock, which the Throttle mixin reads with
+// DateTime.now(). A 60 second throttle can't end while a test runs, even on a
+// slow CI machine, so "aborted" checks can't fail by accident.
+
+class LongThrottleAction extends ReduxAction<int> with Throttle<int> {
+  @override
+  int get throttle => 60000;
+
+  @override
+  int reduce() => state + 1;
+}
+
 class OtherThrottleAction extends ReduxAction<int> with Throttle<int> {
+  @override
+  int get throttle => 60000;
+
   @override
   int reduce() => state + 10;
 }
 
-/// Shares the lock with [DefaultThrottleAction], but ignores the throttle.
+/// Shares the lock with [LongThrottleAction], but ignores the throttle.
 class IgnoreThrottleAction extends ReduxAction<int> with Throttle<int> {
   @override
   bool get ignoreThrottle => true;
 
   @override
-  Object? lockBuilder() => DefaultThrottleAction;
+  Object? lockBuilder() => LongThrottleAction;
 
   @override
   int reduce() => state + 100;
@@ -71,6 +86,9 @@ class FailingThrottleAction extends ReduxAction<int> with Throttle<int> {
 
   final bool fail;
   final bool shouldRemoveLock;
+
+  @override
+  int get throttle => 60000;
 
   @override
   bool get removeLockOnError => shouldRemoveLock;
@@ -187,13 +205,15 @@ void main() {
   });
 
   group('Throttle', () {
-    test('With the default throttle of 1 second, a second dispatch '
-        'right away is aborted.', () async {
-      final store = Store<int>(initialState: 0);
+    test('The default throttle is 1 second.', () {
       expect(DefaultThrottleAction().throttle, 1000);
+    });
 
-      final status1 = await store.dispatchAndWait(DefaultThrottleAction());
-      final status2 = await store.dispatchAndWait(DefaultThrottleAction());
+    test('A second dispatch inside the throttle period is aborted.', () async {
+      final store = Store<int>(initialState: 0);
+
+      final status1 = await store.dispatchAndWait(LongThrottleAction());
+      final status2 = await store.dispatchAndWait(LongThrottleAction());
 
       expect(status1.isCompletedOk, isTrue);
       expect(status2.isDispatchAborted, isTrue);
@@ -205,12 +225,12 @@ void main() {
       () async {
         final store = Store<int>(initialState: 0);
 
-        await store.dispatchAndWait(DefaultThrottleAction());
+        await store.dispatchAndWait(LongThrottleAction());
         await store.dispatchAndWait(OtherThrottleAction());
         expect(store.state, 11);
 
         // Both are throttled now.
-        final action = DefaultThrottleAction();
+        final action = LongThrottleAction();
         final status = await store.dispatchAndWait(action);
         expect(status.isDispatchAborted, isTrue);
         expect(
@@ -222,13 +242,13 @@ void main() {
         expect(store.state, 11);
         expect(
           store.internalMixinProps.throttleLockMap.keys,
-          containsAll([DefaultThrottleAction, OtherThrottleAction]),
+          containsAll([LongThrottleAction, OtherThrottleAction]),
         );
 
         action.removeAllLocks();
         expect(store.internalMixinProps.throttleLockMap, isEmpty);
 
-        await store.dispatchAndWait(DefaultThrottleAction());
+        await store.dispatchAndWait(LongThrottleAction());
         await store.dispatchAndWait(OtherThrottleAction());
         expect(store.state, 22);
       },
@@ -243,7 +263,7 @@ void main() {
       expect(store.state, 200);
 
       // The lock was set by IgnoreThrottleAction, so this one is throttled.
-      final status = await store.dispatchAndWait(DefaultThrottleAction());
+      final status = await store.dispatchAndWait(LongThrottleAction());
       expect(status.isDispatchAborted, isTrue);
       expect(store.state, 200);
 
