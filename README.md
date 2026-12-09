@@ -269,6 +269,18 @@ For a whole app, see [`example`](example): a task list with loading and error st
 retries, optimistic updates, search, navigation, persistence and tests. Its README maps
 each feature to the file that uses it.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_tasks.gif" width="45%"
+       alt="The example app: adding a task, checking one off, filtering by Active and Done, searching, and opening a task to mark it done.">
+  &nbsp;
+  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_errors.gif" width="45%"
+       alt="The example app with a failing server: the refresh retries and then shows an error banner, a check mark goes back, a failed delete opens a dialog, and Retry brings the list back.">
+</p>
+
+On the right, the server fails on purpose. The refresh retries before it shows the
+error, the check mark goes back, the failed delete opens a dialog, and Retry brings the
+list back once the server answers again.
+
 ### Using an AI agent
 
 The package ships an [Agent Skill](https://agentskills.io) in
