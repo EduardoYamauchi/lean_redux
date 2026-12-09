@@ -1,3 +1,8 @@
+## 2.2.1
+
+No changes to the code. The README shows the example app and the DevTools tab in GIFs,
+and the debounce tests no longer depend on how fast the machine runs them.
+
 ## 2.2.0
 
 A lean_redux tab in Flutter DevTools.

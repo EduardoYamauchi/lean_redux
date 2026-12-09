@@ -22,8 +22,12 @@ void main() {
         store.dispatch(DebounceAction());
         expect(store.state.count, 0);
 
-        // Wait for a bit more than the debounce period (150 ms).
-        await Future.delayed(const Duration(milliseconds: 150));
+        // Wait for the debounced run. A slow CI machine can take longer than the
+        // debounce period, so wait for the state instead of a fixed time.
+        await store.waitCondition((s) => s.count == 1, timeoutMillis: 5000);
+
+        // The other dispatches never run, even after another debounce period.
+        await Future.delayed(const Duration(milliseconds: 200));
         expect(store.state.count, 1);
       });
 
@@ -43,8 +47,12 @@ void main() {
         store.dispatch(DebounceAsyncAction());
         expect(store.state.count, 0);
 
-        // Wait for a bit more than the debounce period (150 ms).
-        await Future.delayed(const Duration(milliseconds: 150));
+        // Wait for the debounced run. A slow CI machine can take longer than the
+        // debounce period, so wait for the state instead of a fixed time.
+        await store.waitCondition((s) => s.count == 1, timeoutMillis: 5000);
+
+        // The other dispatches never run, even after another debounce period.
+        await Future.delayed(const Duration(milliseconds: 200));
         expect(store.state.count, 1);
       });
 
@@ -61,16 +69,13 @@ void main() {
         store.dispatch(DebounceAction());
         expect(store.state.count, 0);
 
-        // Wait for a bit more than the debounce period (150 ms).
-        await Future.delayed(const Duration(milliseconds: 150));
-        expect(store.state.count, 1);
+        // Wait for the debounced run, however long a slow machine takes.
+        await store.waitCondition((s) => s.count == 1, timeoutMillis: 5000);
 
         store.dispatch(DebounceAction());
         expect(store.state.count, 1);
 
-        // Wait for a bit more than the debounce period (150 ms).
-        await Future.delayed(const Duration(milliseconds: 150));
-        expect(store.state.count, 2);
+        await store.waitCondition((s) => s.count == 2, timeoutMillis: 5000);
       });
 
   Bdd(feature)
@@ -86,16 +91,13 @@ void main() {
         store.dispatch(DebounceAsyncAction());
         expect(store.state.count, 0);
 
-        // Wait for a bit more than the debounce period (150 ms).
-        await Future.delayed(const Duration(milliseconds: 150));
-        expect(store.state.count, 1);
+        // Wait for the debounced run, however long a slow machine takes.
+        await store.waitCondition((s) => s.count == 1, timeoutMillis: 5000);
 
         store.dispatch(DebounceAsyncAction());
         expect(store.state.count, 1);
 
-        // Wait for a bit more than the debounce period (150 ms).
-        await Future.delayed(const Duration(milliseconds: 150));
-        expect(store.state.count, 2);
+        await store.waitCondition((s) => s.count == 2, timeoutMillis: 5000);
       });
 
   Bdd(feature)
@@ -115,10 +117,8 @@ void main() {
         store.dispatch(DebounceBAction());
         expect(store.state.count, 0);
 
-        // The debounce period is 200ms.
-        // Wait for a bit more than that, but less than double that: 300ms.
-        await Future.delayed(const Duration(milliseconds: 300));
-        expect(store.state.count, 2);
+        // Both run. Debounced together, only one would run and this would time out.
+        await store.waitCondition((s) => s.count == 2, timeoutMillis: 5000);
       });
 
   Bdd(feature)
@@ -138,10 +138,8 @@ void main() {
         store.dispatch(DebounceBAsyncAction());
         expect(store.state.count, 0);
 
-        // The debounce period is 200ms.
-        // Wait for a bit more than that, but less than double that: 300ms.
-        await Future.delayed(const Duration(milliseconds: 300));
-        expect(store.state.count, 2);
+        // Both run. Debounced together, only one would run and this would time out.
+        await store.waitCondition((s) => s.count == 2, timeoutMillis: 5000);
       });
 }
 

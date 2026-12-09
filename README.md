@@ -107,7 +107,7 @@ Or add it to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  lean_redux: ^2.2.0
+  lean_redux: ^2.2.1
 ```
 
 Stable versions come from the `main` branch. Dev versions, like `2.3.0-dev.1`, come from
@@ -268,6 +268,18 @@ and reuse it with plain values.
 For a whole app, see [`example`](example): a task list with loading and error states,
 retries, optimistic updates, search, navigation, persistence and tests. Its README maps
 each feature to the file that uses it.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_tasks.gif" width="45%"
+       alt="The example app: adding a task, checking one off, filtering by Active and Done, searching, and opening a task to mark it done.">
+  &nbsp;
+  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_errors.gif" width="45%"
+       alt="The example app with a failing server: the refresh retries and then shows an error banner, a check mark goes back, a failed delete opens a dialog, and Retry brings the list back.">
+</p>
+
+On the right, the server fails on purpose. The refresh retries before it shows the
+error, the check mark goes back, the failed delete opens a dialog, and Retry brings the
+list back once the server answers again.
 
 ### Using an AI agent
 
@@ -441,6 +453,11 @@ The inspector reads these values only when you look, and release builds skip the
 
 lean_redux adds a **lean_redux** tab to Flutter DevTools. Run your app in debug mode, open
 DevTools, and enable the extension the first time it asks.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/devtools.gif" width="100%"
+       alt="The example app next to the lean_redux DevTools tab: each tap shows up as an action, selecting AddTodoAction opens the state after it with the new task highlighted, and a failed LoadTodosAction shows its error.">
+</p>
 
 - The action list shows every dispatch as it happens, newest first, with its duration
   and whether it failed. An error that `wrapError` swallowed gets a warning icon.
