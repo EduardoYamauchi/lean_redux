@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
 
@@ -54,19 +56,24 @@ void main() {
         expect(store.state.count, 1);
         expect(store.isWaiting(NonReentrantAsyncAction), false);
 
-        // We dispatch an action that will wait for 100 millis and increment 10.
-        store.dispatch(NonReentrantAsyncAction(10, 100));
+        // We dispatch an action that stays running until we let it finish,
+        // and then increments 10.
+        final firstCanFinish = Completer<void>();
+        store.dispatch(NonReentrantAsyncAction(10, firstCanFinish.future));
         expect(store.isWaiting(NonReentrantAsyncAction), true);
 
         // So far, we still have count 1.
         expect(store.state.count, 1);
 
-        // We wait a little bit and dispatch ANOTHER action that will wait for 10 millis and increment 50.
+        // While the first one is still running, we dispatch ANOTHER action of
+        // the same type that would increment 50.
         await Future.delayed(const Duration(milliseconds: 10));
-        store.dispatch(NonReentrantAsyncAction(50, 10));
+        expect(store.isWaiting(NonReentrantAsyncAction), true);
+        store.dispatch(NonReentrantAsyncAction(50, Future.value()));
         expect(store.isWaiting(NonReentrantAsyncAction), true);
 
-        // We wait for all actions to finish dispatching.
+        // We let the first action finish, and wait for all actions.
+        firstCanFinish.complete();
         await store.waitAllActions([]);
         expect(store.isWaiting(NonReentrantAsyncAction), false);
 
@@ -105,13 +112,13 @@ class NonReentrantAsyncCallsItselfAction extends ReduxAction<State>
 
 class NonReentrantAsyncAction extends ReduxAction<State> with NonReentrant {
   final int increment;
-  final int delayMillis;
+  final Future<void> canFinish;
 
-  NonReentrantAsyncAction(this.increment, this.delayMillis);
+  NonReentrantAsyncAction(this.increment, this.canFinish);
 
   @override
   Future<State> reduce() async {
-    await Future.delayed(Duration(milliseconds: delayMillis));
+    await canFinish;
     return State(state.count + increment);
   }
 }
