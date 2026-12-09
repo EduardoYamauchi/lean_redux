@@ -21,6 +21,7 @@
 </p>
 
 <p align="center">
+  <a href="https://yamauchi.dev/lean_redux">Website</a> &nbsp;·&nbsp;
   <a href="https://pub.dev/packages/lean_redux">pub.dev</a> &nbsp;·&nbsp;
   <a href="#benchmarks">Benchmarks</a> &nbsp;·&nbsp;
   <a href="#project-signals">Project signals</a> &nbsp;·&nbsp;
@@ -107,7 +108,7 @@ Or add it to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  lean_redux: ^2.2.1
+  lean_redux: ^2.2.2
 ```
 
 Stable versions come from the `main` branch. Dev versions, like `2.3.0-dev.1`, come from

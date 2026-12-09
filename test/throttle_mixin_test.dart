@@ -13,12 +13,14 @@ void main() {
       .then('It should only execute once')
       .run((_) async {
         //
+        // A long throttle, so a slow machine can't let the period pass
+        // between the two dispatches.
         var store = Store<AppState>(initialState: AppState(0));
-        await store.dispatch(ThrottleAction());
+        await store.dispatch(ThrottleAction(throttle: longThrottle));
         expect(store.state.count, 1);
 
         // Dispatch again immediately. This dispatch should be aborted.
-        await store.dispatch(ThrottleAction());
+        await store.dispatch(ThrottleAction(throttle: longThrottle));
         expect(store.state.count, 1);
       });
 
@@ -52,11 +54,11 @@ void main() {
       .run((_) async {
         //
         var store = Store<AppState>(initialState: AppState(0));
-        await store.dispatch(Throttle1Action());
+        await store.dispatch(Throttle1Action(throttle: longThrottle));
         expect(store.state.count, 1);
 
         // Throttle2Action uses the same lock as Throttle1Action.
-        await store.dispatch(Throttle2Action());
+        await store.dispatch(Throttle2Action(throttle: longThrottle));
         expect(store.state.count, 1);
       });
 
@@ -102,6 +104,9 @@ void main() {
 }
 
 // A simple state that holds a count.
+// Long enough that no CI machine stalls through it between two dispatches.
+const longThrottle = 60000;
+
 class AppState {
   final int count;
 
@@ -115,8 +120,10 @@ class AppState {
 
 // An action that uses the Throttle mixin to increment the state.
 class ThrottleAction extends ReduxAction<AppState> with Throttle {
+  ThrottleAction({this.throttle = 300});
+
   @override
-  int throttle = 300;
+  final int throttle;
 
   @override
   AppState reduce() {
@@ -126,8 +133,10 @@ class ThrottleAction extends ReduxAction<AppState> with Throttle {
 
 // Two actions that override lockBuilder to return the same lock.
 class Throttle1Action extends ReduxAction<AppState> with Throttle {
+  Throttle1Action({this.throttle = 300});
+
   @override
-  int throttle = 300;
+  final int throttle;
 
   @override
   Object? lockBuilder() => 'sharedLock';
@@ -139,8 +148,10 @@ class Throttle1Action extends ReduxAction<AppState> with Throttle {
 }
 
 class Throttle2Action extends ReduxAction<AppState> with Throttle {
+  Throttle2Action({this.throttle = 300});
+
   @override
-  int throttle = 300;
+  final int throttle;
 
   @override
   Object? lockBuilder() => 'sharedLock';
