@@ -80,6 +80,9 @@ jobs:
       - run: dart pub get
       - run: dart analyze --fatal-infos
       - run: dart test
+      # Pub reads the repository's root .pubignore here too, and it hides this
+      # folder, which is right for the lean_redux archive only.
+      - run: rm ../.pubignore
       - run: dart pub publish --dry-run
 
   # Builds the archive without network, so nothing but the checkout can end up
@@ -93,6 +96,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      # Pub reads the repository's root .pubignore here too, and it hides this
+      # folder, which is right for the lean_redux archive only.
+      - run: rm ../.pubignore
       - name: Package archive for provenance
         run: |
           sudo -E unshare -n sudo -u "$(whoami)" -E env "PATH=$PATH" "HOME=$HOME" \

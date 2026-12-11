@@ -85,4 +85,6 @@ pubspec.lock
 
 # pub reads this file instead of .gitignore at the root, so it repeats it
 # above. The analyzer plugin is a separate package, published on its own.
+# Pub applies this file inside that folder too, so its CI jobs delete it
+# before they package lean_redux_lints.
 /lean_redux_lints/

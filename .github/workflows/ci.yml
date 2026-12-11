@@ -119,6 +119,9 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: dart analyze --fatal-infos
       - run: dart test
+      # Pub reads the repository's root .pubignore here too, and it hides this
+      # folder, which is right for the lean_redux archive only.
+      - run: rm ../.pubignore
       - run: dart pub publish --dry-run
 
   pub-points:
