@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// stops compiling, or that dart format would change, fails the build.
 ///
 /// After changing a snippet, run this test with UPDATE_SNIPPETS=1 to rewrite
-/// the regions, then check the diff.
+/// the regions, run dart format on test/snippets, and check the diff.
 void main() {
   final snippets =
       (jsonDecode(File('snippets/lean_redux.code-snippets').readAsStringSync())
@@ -34,10 +34,11 @@ void main() {
       final start = '// snippet:start $prefix\n';
       const end = '// snippet:end';
       final file = files.singleWhere(
-        (f) => f.readAsStringSync().contains(start),
+        (f) => f.readAsStringSync().replaceAll('\r\n', '\n').contains(start),
         orElse: () => fail('No region "$start" in test/snippets.'),
       );
-      final text = file.readAsStringSync();
+      // Git on Windows may check the files out with CRLF line endings.
+      final text = file.readAsStringSync().replaceAll('\r\n', '\n');
       final from = text.indexOf(start) + start.length;
       final to = text.indexOf(end, from);
       final region = text.substring(from, to);

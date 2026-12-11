@@ -69,4 +69,5 @@ class _Vm extends Vm {
   final String? error;
   final VoidCallback onIncrement;
 }
+
 // snippet:end

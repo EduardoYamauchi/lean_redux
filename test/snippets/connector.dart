@@ -36,4 +36,5 @@ class CounterWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text('$counter');
 }
+
 // snippet:end
