@@ -1,4 +1,42 @@
-# lean_redux example: tasks
+# lean_redux examples
+
+Three apps, from small to whole. Each one has tests in [`test`](test).
+
+## Counter
+
+The Quick start code as an app. Each tap counts with a sync action, then loads a fact
+about the number with an async one. The fake server fails the first time it sees a
+multiple of 5, so you can see the error and the retry. All of it is in one file,
+[`lib/counter/main.dart`](lib/counter/main.dart).
+
+```bash
+cd example
+flutter run -t lib/counter/main.dart
+```
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_counter.gif" width="45%"
+       alt="Each tap on the plus button shows a spinner and then a fact about the number. At 5 the server fails, the error shows with a Retry button, and Retry loads the fact.">
+</p>
+
+## Sign-up form
+
+Every keystroke is a sync action. The error under each field comes from the state, so
+it can't disagree with what's typed. `SignUpAction` stops in `before` when a field is
+wrong, and shows the server's answer with `isWaiting` and `exceptionFor`. The fake
+server refuses `taken@example.com`. See [`lib/sign_up`](lib/sign_up).
+
+```bash
+cd example
+flutter run -t lib/sign_up/main.dart
+```
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_sign_up.gif" width="45%"
+       alt="Tapping Sign up on an empty form shows an error under each field. Filling the fields clears them, the server refuses a taken email, and a new email signs up.">
+</p>
+
+## Tasks
 
 A task list that uses the main parts of lean_redux. Run it in debug mode and open the
 **lean_redux** tab in Flutter DevTools to watch each action and the state after it.
@@ -19,7 +57,7 @@ fails**. Turn them on to see the loading, retry and error paths.
        alt="With Server fails on: the refresh retries and then shows an error banner, a check mark goes back, a failed delete opens a dialog, and Retry brings the list back.">
 </p>
 
-## Where to look
+### Where to look in the task list
 
 | Feature | File |
 |---|---|

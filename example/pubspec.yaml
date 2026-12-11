@@ -1,5 +1,5 @@
 name: example
-description: A task list that uses the main features of lean_redux.
+description: "Example apps of lean_redux: a counter, a sign-up form and a task list."
 publish_to: "none"
 version: 1.0.0+1
 

@@ -266,9 +266,21 @@ The widget rebuilds only when a field listed in `equals` changes. `isWaiting` an
 extra fields in your state. `CounterWidget` knows nothing about Redux, so you can test
 and reuse it with plain values.
 
-For a whole app, see [`example`](example): a task list with loading and error states,
-retries, optimistic updates, search, navigation, persistence and tests. Its README maps
-each feature to the file that uses it.
+[`example`](example) has three apps. The counter is the code above as a whole app,
+with a fake server that fails now and then. The sign-up form validates every field as
+you type and shows what the server answers. Both come with tests.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_counter.gif" width="45%"
+       alt="The counter example: each tap on the plus button shows a spinner and then a fact about the number. At 5 the server fails, the error shows with a Retry button, and Retry loads the fact.">
+  &nbsp;
+  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_sign_up.gif" width="45%"
+       alt="The sign-up example: tapping Sign up on an empty form shows an error under each field. Filling the fields clears them, the server refuses a taken email, and a new email signs up.">
+</p>
+
+The third is a whole app: a task list with loading and error states, retries,
+optimistic updates, search, navigation, persistence and tests. Its README maps each
+feature to the file that uses it.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_tasks.gif" width="45%"
