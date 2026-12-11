@@ -1,4 +1,4 @@
-## 2.3.0-dev.1
+## 2.3.0
 
 `UpdateStateAction` dispatches about 3x faster in release builds.
 
@@ -8,7 +8,7 @@
   from about 248 ns to 78 ns. Your own non-generic actions don't change. The README's
   Speed section says what a generic action class of your own costs.
 
-An analyzer plugin, [lean_redux_lints](lean_redux_lints), published as its own package.
+An analyzer plugin, [lean_redux_lints](https://pub.dev/packages/lean_redux_lints), published as its own package.
 
 * `action_name_suffix` warns when an action class name doesn't end in `Action`, while
   you type, before the debug assert fires.
@@ -26,6 +26,10 @@ Two more examples, and snippets for VS Code.
   and a view model. A test expands each snippet and the analyzer checks the result.
 
 Questions now go to GitHub Discussions. The publish workflow uses setup-dart 1.8.2.
+
+## 2.3.0-dev.1
+
+Prerelease of 2.3.0, with the same changes.
 
 ## 2.2.3
 
