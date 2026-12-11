@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
 
 // Developed by Marcelo Glasberg (2019) https://glasberg.dev and https://github.com/marcglasberg
-// For more info: https://asyncredux.com AND https://pub.dev/packages/async_redux
 
 void main() {
   test('NavigateAction toString() and type.', () async {

@@ -86,7 +86,7 @@ void main() {
       expect(store.state, 11);
     },
     skip:
-        'Known issue inherited from async_redux 25.4.0: the rollback state '
+        'Known issue, from before lean_redux 2.0.0: the rollback state '
         'is computed before the reload in `finally`, and is returned after it, '
         'so the reloaded value is lost (the state ends as 1).',
   );

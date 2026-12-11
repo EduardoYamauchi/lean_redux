@@ -1,4 +1,4 @@
-// Originally developed by Marcelo Glasberg (2024) as part of async_redux_core.
+// Originally developed by Marcelo Glasberg (2024).
 // Adapted for lean_redux: removed the i18n_extension_core and serverpod_serialization
 // dependencies. See LICENSE.
 

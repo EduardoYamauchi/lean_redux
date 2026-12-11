@@ -339,8 +339,8 @@ snippets can't drift from the API.
 
 The package ships an [Agent Skill](https://agentskills.io) in
 [`skill/lean-redux`](skill/lean-redux). It teaches coding agents the rules above, the
-mixins and how to test, so they don't reach for async_redux APIs that lean_redux
-dropped. For Claude Code, copy it into your project:
+mixins and how to test, so they don't reach for shortcuts that lean_redux leaves out.
+For Claude Code, copy it into your project:
 
 ```bash
 mkdir -p .claude/skills

@@ -4,11 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
 
 // Developed by Marcelo Glasberg (2019) https://glasberg.dev and https://github.com/marcglasberg
-// For more info: https://asyncredux.com AND https://pub.dev/packages/async_redux
 
-/// This is meant to solve this issue:
-/// - BEFORE() SWALLOWS REDUCER() ERRORS
-///   https://github.com/marcglasberg/async_redux/issues/105
+/// Checks that an error thrown by reduce() is not swallowed when the action
+/// also has a before() method.
 ///
 void main() {
   test('1).', () async {

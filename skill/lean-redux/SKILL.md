@@ -10,10 +10,10 @@ lean_redux is a Redux-style state manager for Flutter with one way to do each th
 Code that follows its rules reads the same in every screen. Code that fights them
 usually does not compile, because the shortcuts do not exist.
 
-lean_redux started as a fork of async_redux. Answers and blog posts about async_redux
-often show `context.state`, `context.dispatch`, `context.isWaiting`,
-`StoreProvider.dispatch` or `dispatchAsync`. **None of these exist in lean_redux.** Do
-not write them, and do not add extension methods that bring them back.
+Answers and blog posts about other Redux packages for Flutter often show
+`context.state`, `context.dispatch`, `context.isWaiting`, `StoreProvider.dispatch` or
+`dispatchAsync`. **None of these exist in lean_redux.** Do not write them, and do not
+add extension methods that bring them back.
 
 ## The rules
 

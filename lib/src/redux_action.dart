@@ -1,14 +1,13 @@
 // Developed by Marcelo Glasberg (2019) https://glasberg.dev and https://github.com/marcglasberg
 // Based upon packages redux by Brian Egan, and flutter_redux by Brian Egan and John Ryan.
 // Uses code from package equatable by Felix Angelov.
-// For more info: https://asyncredux.com AND https://pub.dev/packages/async_redux
 
 part of 'store.dart';
 
 /// Actions must extend this class.
 ///
 /// Important: Do NOT override operator == and hashCode. Actions must retain
-/// their default [Object] comparison by identity, for Async Redux to work.
+/// their default [Object] comparison by identity, for lean_redux to work.
 ///
 abstract class ReduxAction<St> {
   late Store<St> _store;
@@ -310,7 +309,7 @@ abstract class ReduxAction<St> {
   ///
   /// * Your [wrapReduce] method MUST always return `Future<St?>`. If it
   /// returns a `FutureOr`, it will NOT be called, and no error will be shown.
-  /// This is because AsyncRedux uses the return type to determine if
+  /// This is because lean_redux uses the return type to determine if
   /// [wrapReduce] was overridden or not.
   ///
   /// * If [wrapReduce] returns `St` or `St?`, an error will be thrown.
@@ -502,7 +501,7 @@ abstract class ReduxAction<St> {
   ///
   /// * Call method [assertUncompletedFuture] at the very END of your [reduce] method, right before
   /// the return. If you do that, an error will be shown in the console in case the reduce method
-  /// ever returns a completed future. Note there is no other way for AsyncRedux to warn you if
+  /// ever returns a completed future. Note there is no other way for lean_redux to warn you if
   /// your reducer returned a completed future, because although the completion information exists
   /// in the `FutureImpl` class, it's not exposed. Also note, the error will be thrown
   /// asynchronously (will not stop the action from returning a state).

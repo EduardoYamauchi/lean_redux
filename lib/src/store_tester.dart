@@ -1,5 +1,4 @@
 // Developed by Marcelo Glasberg (2019) https://glasberg.dev and https://github.com/marcglasberg
-// For more info: https://asyncredux.com AND https://pub.dev/packages/async_redux
 
 import 'dart:async';
 import 'dart:collection';
@@ -14,8 +13,6 @@ import 'connector_tester.dart';
 typedef StateCondition<St> = bool Function(TestInfo<St> info);
 
 /// Helps testing the store, actions, and sync/async reducers.
-///
-/// For more info: https://asyncredux.com AND https://pub.dev/packages/async_redux
 ///
 class StoreTester<St> {
   //

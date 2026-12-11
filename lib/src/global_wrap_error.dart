@@ -1,7 +1,6 @@
 // Developed by Marcelo Glasberg (2019) https://glasberg.dev and https://github.com/marcglasberg
 // Based upon packages redux by Brian Egan, and flutter_redux by Brian Egan and John Ryan.
 // Uses code from package equatable by Felix Angelov.
-// For more info: https://asyncredux.com AND https://pub.dev/packages/async_redux
 
 import 'package:lean_redux/lean_redux.dart';
 
@@ -12,7 +11,7 @@ import 'package:lean_redux/lean_redux.dart';
 /// * If it returns `null`, the original error will be disabled (swallowed).
 ///
 /// IMPORTANT: If instead of RETURNING an error you THROW an error inside the `wrap` function,
-/// AsyncRedux will catch this error and use it instead the original error. In other
+/// lean_redux will catch this error and use it instead the original error. In other
 /// words, returning an error or throwing an error has the same effect. However, it is still
 /// recommended to return the error rather than throwing it.
 ///

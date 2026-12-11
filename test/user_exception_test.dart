@@ -2,33 +2,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
 
 void main() {
-  test(
-    'Get title and content from UserException. '
-    'Note: This is already tested in async_redux_core, so no need to do much here.',
-    () {
-      //
-      // UserException with no given cause.
-      var exception = const UserException('Some msg');
-      var (title, content) = exception.titleAndContent();
-      expect(title, '');
-      expect(content, 'Some msg');
-      expect(exception.toString(), 'UserException{Some msg}');
+  test('Get title and content from UserException. '
+      'Note: user_exception_core_test.dart tests this in more detail.', () {
+    //
+    // UserException with no given cause.
+    var exception = const UserException('Some msg');
+    var (title, content) = exception.titleAndContent();
+    expect(title, '');
+    expect(content, 'Some msg');
+    expect(exception.toString(), 'UserException{Some msg}');
 
-      // UserException with cause, and the cause is also an UserException.
-      exception = const UserException('Some msg', reason: 'Other msg');
-      (title, content) = exception.titleAndContent();
-      expect(title, 'Some msg');
-      expect(content, 'Other msg');
-      expect(exception.toString(), 'UserException{Some msg|Reason: Other msg}');
+    // UserException with cause, and the cause is also an UserException.
+    exception = const UserException('Some msg', reason: 'Other msg');
+    (title, content) = exception.titleAndContent();
+    expect(title, 'Some msg');
+    expect(content, 'Other msg');
+    expect(exception.toString(), 'UserException{Some msg|Reason: Other msg}');
 
-      // UserException with cause, and the cause is NOT an UserException.
-      exception = const UserException('Some msg', reason: 'Other msg');
-      (title, content) = exception.titleAndContent();
-      expect(title, 'Some msg');
-      expect(content, 'Other msg');
-      expect(exception.toString(), 'UserException{Some msg|Reason: Other msg}');
-    },
-  );
+    // UserException with cause, and the cause is NOT an UserException.
+    exception = const UserException('Some msg', reason: 'Other msg');
+    (title, content) = exception.titleAndContent();
+    expect(title, 'Some msg');
+    expect(content, 'Other msg');
+    expect(exception.toString(), 'UserException{Some msg|Reason: Other msg}');
+  });
 
   test('Adding callbacks', () {
     //
