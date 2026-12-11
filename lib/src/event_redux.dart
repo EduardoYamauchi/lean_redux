@@ -1,7 +1,6 @@
 // Developed by Marcelo Glasberg (2019) https://glasberg.dev and https://github.com/marcglasberg
 // Based upon packages redux by Brian Egan, and flutter_redux by Brian Egan and John Ryan.
 // Uses code from package equatable by Felix Angelov.
-// For more info: https://asyncredux.com AND https://pub.dev/packages/async_redux
 
 import 'dart:math';
 
@@ -9,7 +8,7 @@ import 'package:flutter/foundation.dart';
 
 /// When the [Event] class was created, Flutter did not have any class named `Event`.
 /// Now there is. For this reason, this typedef allows you to use Evt instead.
-/// You can hide one of them, by importing AsyncRedux like this:
+/// You can hide one of them, by importing lean_redux like this:
 /// import 'package:lean_redux/lean_redux.dart' hide Event;
 /// or
 /// import 'package:lean_redux/lean_redux.dart' hide Evt;
@@ -50,8 +49,6 @@ typedef Evt<T> = Event<T>;
 ///    buttonEvt = Event(action.howMuch);
 ///    return buttonEvt; }
 /// ```
-///
-/// For more info: https://asyncredux.com AND https://pub.dev/packages/async_redux
 ///
 class Event<T> {
   bool _spent;
@@ -168,14 +165,14 @@ class Event<T> {
   /// should NOT fire, and for that reason they **SHOULD NOT** be considered distinct.
   ///
   /// Note: To differentiate 3 and 4 we would actually be breaking the equals contract (which says
-  /// A==B should be the same as B==A). Besides, we would need to know if AsyncRedux is
+  /// A==B should be the same as B==A). Besides, we would need to know if lean_redux is
   /// comparing newVm==oldViewModel or oldViewModel==newVm (and stays like this).
   /// A safer alternative is discard 4, and always consider events different if any of them is not
   /// spent. That will, however, fire some unnecessary rebuilds.
   ///
   /// In the near future, we may decide to break the equals contract (which is probably fine since
   /// the usage of [Event] is so specialized), and create unit tests to check it continues to work
-  /// and detect breaks if new versions of AsyncRedux change the order of the comparison.
+  /// and detect breaks if new versions of lean_redux change the order of the comparison.
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||

@@ -4,5 +4,8 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    # Work happens on dev, and main only takes releases, so updates go to dev
+    # and reach main with the next release.
+    target-branch: dev
     schedule:
       interval: monthly

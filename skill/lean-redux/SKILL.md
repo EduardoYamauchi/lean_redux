@@ -10,10 +10,10 @@ lean_redux is a Redux-style state manager for Flutter with one way to do each th
 Code that follows its rules reads the same in every screen. Code that fights them
 usually does not compile, because the shortcuts do not exist.
 
-lean_redux started as a fork of async_redux. Answers and blog posts about async_redux
-often show `context.state`, `context.dispatch`, `context.isWaiting`,
-`StoreProvider.dispatch` or `dispatchAsync`. **None of these exist in lean_redux.** Do
-not write them, and do not add extension methods that bring them back.
+Answers and blog posts about other Redux packages for Flutter often show
+`context.state`, `context.dispatch`, `context.isWaiting`, `StoreProvider.dispatch` or
+`dispatchAsync`. **None of these exist in lean_redux.** Do not write them, and do not
+add extension methods that bring them back.
 
 ## The rules
 
@@ -162,11 +162,13 @@ For widget tests, mixins that check the internet and `MockStore`, see
 Creating the store, `environment`, `persistor`, `globalWrapError`, saving to disk and
 the DevTools tab: [references/store.md](references/store.md).
 
-## A full example
+## Examples
 
-The package's `example/` folder is a complete app (a task list) that uses all of the
-above, with tests. Read it before inventing a new pattern: in a project, it is at
-`~/.pub-cache/hosted/pub.dev/lean_redux-<version>/example/`, and on GitHub at
+The package's `example/` folder has three apps with tests: `lib/counter` (one file,
+sync and async actions, loading and error states), `lib/sign_up` (a form validated as
+you type, `before` stopping an action, a server error) and the main app, a task list
+that uses all of the above. Read them before inventing a new pattern: in a project,
+they are at `~/.pub-cache/hosted/pub.dev/lean_redux-<version>/example/`, and on GitHub at
 https://github.com/EduardoYamauchi/lean_redux/tree/main/example.
 
 ## Checklist before you finish

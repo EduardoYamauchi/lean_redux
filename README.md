@@ -108,7 +108,7 @@ Or add it to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  lean_redux: ^2.2.3
+  lean_redux: ^2.3.0
 ```
 
 Stable versions come from the `main` branch. Dev versions, like `2.3.0-dev.1`, come from
@@ -266,9 +266,21 @@ The widget rebuilds only when a field listed in `equals` changes. `isWaiting` an
 extra fields in your state. `CounterWidget` knows nothing about Redux, so you can test
 and reuse it with plain values.
 
-For a whole app, see [`example`](example): a task list with loading and error states,
-retries, optimistic updates, search, navigation, persistence and tests. Its README maps
-each feature to the file that uses it.
+[`example`](example) has three apps. The counter is the code above as a whole app,
+with a fake server that fails now and then. The sign-up form validates every field as
+you type and shows what the server answers. Both come with tests.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_counter.gif" width="45%"
+       alt="The counter example: each tap on the plus button shows a spinner and then a fact about the number. At 5 the server fails, the error shows with a Retry button, and Retry loads the fact.">
+  &nbsp;
+  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_sign_up.gif" width="45%"
+       alt="The sign-up example: tapping Sign up on an empty form shows an error under each field. Filling the fields clears them, the server refuses a taken email, and a new email signs up.">
+</p>
+
+The third is a whole app: a task list with loading and error states, retries,
+optimistic updates, search, navigation, persistence and tests. Its README maps each
+feature to the file that uses it.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_tasks.gif" width="45%"
@@ -282,12 +294,53 @@ On the right, the server fails on purpose. The refresh retries before it shows t
 error, the check mark goes back, the failed delete opens a dialog, and Retry brings the
 list back once the server answers again.
 
+### Analyzer plugin
+
+[lean_redux_lints](lean_redux_lints) is an analyzer plugin with two warnings. One
+catches an action class whose name doesn't end in `Action`, and the other catches a
+widget that reads the store or dispatches through it instead of using a view model.
+Enable it in your `analysis_options.yaml`, not in `pubspec.yaml`, so it never becomes a
+dependency of your app:
+
+```yaml
+plugins:
+  lean_redux_lints: ^0.1.0
+```
+
+Then restart the Dart analysis server. Your editor and `dart analyze` show the
+warnings. It needs Dart 3.10 or newer, and its
+[README](lean_redux_lints/README.md) lists what to know on older Flutter versions.
+
+### VS Code snippets
+
+[`snippets/lean_redux.code-snippets`](snippets/lean_redux.code-snippets) has snippets for
+the parts above. Put it in your project's `.vscode` folder:
+
+```bash
+mkdir -p .vscode
+curl -o .vscode/lean_redux.code-snippets \
+  https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/snippets/lean_redux.code-snippets
+```
+
+| Prefix | Writes |
+|---|---|
+| `lrstate` | An immutable state class with `copy` |
+| `lraction` | A sync action |
+| `lrasync` | An async action |
+| `lrconnector` | A connector with its factory, view model and dumb widget |
+| `lrfactory` | A factory with a loading flag, an error and a callback |
+| `lrvm` | The view model that goes with `lrfactory` |
+
+Action names already end in `Action`, so you type only the first part. A test expands
+every snippet with its default values and the analyzer checks the result, so the
+snippets can't drift from the API.
+
 ### Using an AI agent
 
 The package ships an [Agent Skill](https://agentskills.io) in
 [`skill/lean-redux`](skill/lean-redux). It teaches coding agents the rules above, the
-mixins and how to test, so they don't reach for async_redux APIs that lean_redux
-dropped. For Claude Code, copy it into your project:
+mixins and how to test, so they don't reach for shortcuts that lean_redux leaves out.
+For Claude Code, copy it into your project:
 
 ```bash
 mkdir -p .claude/skills
@@ -533,6 +586,8 @@ These are facts you can check. Each one links to its evidence.
 | One way to change the state | Widgets get data and callbacks from a view model, and only actions change the state. Debug builds reject an action whose name doesn't end with `Action` | [`test/action_suffix_test.dart`](test/action_suffix_test.dart), [`test/readme_example_test.dart`](test/readme_example_test.dart) |
 | Line coverage | More than 99% of `lib/`. CI fails below 99% | [CI coverage job](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
 | Platforms | The tests pass on Linux, macOS and Windows, and the web tests in Chrome. On the oldest supported Flutter (3.38.1, with Dart 3.10), on 3.44, and on the latest stable | [CI test matrix](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
+| Editor snippets | Each VS Code snippet, expanded, compiles and passes the analyzer | [`test/snippets_test.dart`](test/snippets_test.dart) |
+| Analyzer plugin | Each rule has tests for what it reports and what it leaves alone, and CI runs the plugin on the example app | [`lean_redux_lints/test`](lean_redux_lints/test) |
 | README examples | Every snippet in this README compiles and runs as a test | [`test/readme_example_test.dart`](test/readme_example_test.dart), [`test/readme_async_example_test.dart`](test/readme_async_example_test.dart), [`test/readme_inspector_example_test.dart`](test/readme_inspector_example_test.dart) |
 | Static analysis | Zero analyzer issues, with infos treated as errors | [`analysis_options.yaml`](analysis_options.yaml) |
 | pub.dev score | 160 of 160 pub points. CI runs pana, the tool pub.dev uses, on the latest stable Flutter and fails below 160 | [CI pub.dev score job](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
@@ -570,6 +625,14 @@ Each update does more than a bare state change: it records the action's status, 
 models can ask `isWaiting` and `isFailed` without extra fields in your state, and it runs
 `before`, `after`, error handling and the action observers. One listener is attached,
 and each number is the median of 7 rounds.
+
+An action class with type parameters of its own, like `LoadAction<T>`, costs about
+290 ns more per dispatch in a release build: reading the `runtimeType` of such an
+instance takes about 180 ns there, against 1 ns for other classes, and lean_redux reads
+it to find how the action is built. Extending a generic class costs nothing extra, so
+`class LoadUserAction extends AppAction` is as fast as the table above.
+`UpdateStateAction` skips that lookup since 2.3.0, and runs in 78 ns. These three numbers
+were measured on the same Mac on 2026-12-11.
 
 Measured with lean_redux 2.0.0 in a release build (compiled ahead of time), on an Apple
 M2 Max with macOS 27.2.1, Flutter 3.44.0 and Dart 3.12.0, on 2026-12-08. Run it
@@ -637,7 +700,8 @@ get for a version tag.
 
 ## Contributing
 
-Report bugs and ask questions in [GitHub issues](https://github.com/EduardoYamauchi/lean_redux/issues).
+Ask questions and share ideas in [GitHub Discussions](https://github.com/EduardoYamauchi/lean_redux/discussions).
+Report bugs in [GitHub issues](https://github.com/EduardoYamauchi/lean_redux/issues).
 Pull requests are welcome. See [CONTRIBUTORS.md](CONTRIBUTORS.md) for how to
 contribute and for the people behind this code. Report security problems as described in
 [SECURITY.md](SECURITY.md).

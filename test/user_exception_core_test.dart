@@ -1,4 +1,4 @@
-// Ported from async_redux_core's tests. The i18n tests were replaced, since
+// Ported from the original UserException tests. The i18n tests were replaced, since
 // lean_redux does not depend on i18n_extension_core.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';

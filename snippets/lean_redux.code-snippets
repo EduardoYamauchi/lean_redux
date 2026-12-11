@@ -1,0 +1,114 @@
+{
+  "lean_redux state": {
+    "scope": "dart",
+    "prefix": "lrstate",
+    "description": "An immutable state class with copy",
+    "body": [
+      "@immutable",
+      "class ${1:AppState} {",
+      "  const ${1:AppState}({this.${2:counter} = ${4:0}});",
+      "",
+      "  final ${3:int} ${2:counter};",
+      "",
+      "  ${1:AppState} copy({${3:int}? ${2:counter}}) => ${1:AppState}(${2:counter}: ${2:counter} ?? this.${2:counter});$0",
+      "}"
+    ]
+  },
+  "lean_redux sync action": {
+    "scope": "dart",
+    "prefix": "lraction",
+    "description": "A sync action. The name always ends with Action",
+    "body": [
+      "class ${1:Increment}Action extends ReduxAction<${2:AppState}> {",
+      "  @override",
+      "  ${2:AppState} reduce() => ${0:state.copy(counter: state.counter + 1)};",
+      "}"
+    ]
+  },
+  "lean_redux async action": {
+    "scope": "dart",
+    "prefix": "lrasync",
+    "description": "An async action. isWaiting and exceptionFor work for it with no extra state",
+    "body": [
+      "class ${1:Load}Action extends ReduxAction<${2:AppState}> {",
+      "  @override",
+      "  Future<${2:AppState}?> reduce() async {",
+      "    ${0:// Call your API here.}",
+      "    return state;",
+      "  }",
+      "}"
+    ]
+  },
+  "lean_redux connector": {
+    "scope": "dart",
+    "prefix": "lrconnector",
+    "description": "A connector, its factory, its view model and the dumb widget",
+    "body": [
+      "class ${1:Counter}Connector extends StatelessWidget {",
+      "  const ${1:Counter}Connector({super.key});",
+      "",
+      "  @override",
+      "  Widget build(BuildContext context) => StoreConnector<${2:AppState}, _Vm>(",
+      "    vm: _Factory.new,",
+      "    builder: (context, vm) => ${1:Counter}Widget(${3:counter}: vm.${3:counter}),",
+      "  );",
+      "}",
+      "",
+      "class _Factory extends VmFactory<${2:AppState}, ${1:Counter}Connector, _Vm> {",
+      "  @override",
+      "  _Vm fromStore() => _Vm(${3:counter}: state.${3:counter});",
+      "}",
+      "",
+      "class _Vm extends Vm {",
+      "  _Vm({required this.${3:counter}}) : super(equals: [${3:counter}]);",
+      "",
+      "  final ${4:int} ${3:counter};",
+      "}",
+      "",
+      "class ${1:Counter}Widget extends StatelessWidget {",
+      "  const ${1:Counter}Widget({super.key, required this.${3:counter}});",
+      "",
+      "  final ${4:int} ${3:counter};",
+      "",
+      "  @override",
+      "  Widget build(BuildContext context) => ${0:Text('\\$${3:counter}')};",
+      "}"
+    ]
+  },
+  "lean_redux factory": {
+    "scope": "dart",
+    "prefix": "lrfactory",
+    "description": "A factory that builds the view model from the state",
+    "body": [
+      "class _Factory extends VmFactory<${1:AppState}, ${2:Counter}Connector, _Vm> {",
+      "  @override",
+      "  _Vm fromStore() => _Vm(",
+      "    ${3:counter}: state.${3:counter},",
+      "    isLoading: isWaiting(${4:Load}Action),",
+      "    error: exceptionFor(${4:Load}Action)?.message,",
+      "    on${5:Increment}: () => dispatch(${5:Increment}Action()),",
+      "  );",
+      "}"
+    ]
+  },
+  "lean_redux view model": {
+    "scope": "dart",
+    "prefix": "lrvm",
+    "description": "A view model. The widget rebuilds when a field in equals changes",
+    "body": [
+      "class _Vm extends Vm {",
+      "  _Vm({",
+      "    required this.${1:counter},",
+      "    required this.isLoading,",
+      "    required this.error,",
+      "    required this.on${3:Increment},",
+      "  }) : super(equals: [${1:counter}, isLoading, error]);",
+      "",
+      "  final ${2:int} ${1:counter};",
+      "  final bool isLoading;",
+      "  final String? error;",
+      "  final VoidCallback on${3:Increment};",
+      "}"
+    ]
+  }
+}

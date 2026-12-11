@@ -1,7 +1,6 @@
 // Developed by Marcelo Glasberg (2019) https://glasberg.dev and https://github.com/marcglasberg
 // Based upon packages redux by Brian Egan, and flutter_redux by Brian Egan and John Ryan.
 // Uses code from package equatable by Felix Angelov.
-// For more info: https://asyncredux.com AND https://pub.dev/packages/async_redux
 
 library lean_redux_store;
 
@@ -78,8 +77,6 @@ typedef DispatchAndWait<St> =
 /// • ErrorObservers may be used to observe or process errors thrown by actions.
 ///
 /// • GlobalWrapError may be used to wrap action errors globally.
-///
-/// For more info: https://asyncredux.com AND https://pub.dev/packages/async_redux
 ///
 class Store<St> {
   Store({
@@ -2308,7 +2305,7 @@ class Store<St> {
       /// the store during the next microtask. There is now a chance state will be lost.
       /// This situation must be avoided at all cost, and it's actually simple to solve it:
       /// An async reducer must never complete without at least one await.
-      /// Unfortunately, if the developer forgets to add the await, there is no way for AsyncRedux
+      /// Unfortunately, if the developer forgets to add the await, there is no way for lean_redux
       /// to let them know about it, because there is no way for us to know if a Future is
       /// completed. The completion information exists in the `FutureImpl` class but it's not
       /// exposed. I have asked the Dart team to expose this information, but they refused. The
@@ -2316,7 +2313,7 @@ class Store<St> {
       ///
       /// Important: The behavior described above was confirmed by the Dart team, but it's NOT
       /// documented. In other words, they make no promise that it will be kept in the future.
-      /// If that ever changes, AsyncRedux will need to change too, so that reducers return
+      /// If that ever changes, lean_redux will need to change too, so that reducers return
       /// `St? Function(state)` instead of returning `state`. For example, instead of a reducer
       /// ending with `return state.copy(123)` it would be `return (state) => state.copy(123)`.
       /// Hopefully, the tests in `sync_async_test.dart` will catch this, if it ever changes.

@@ -1,7 +1,6 @@
 // Developed by Marcelo Glasberg (2019) https://glasberg.dev and https://github.com/marcglasberg
 // Based upon packages redux by Brian Egan, and flutter_redux by Brian Egan and John Ryan.
 // Uses code from package equatable by Felix Angelov.
-// For more info: https://asyncredux.com AND https://pub.dev/packages/async_redux
 
 import 'dart:async';
 
@@ -10,8 +9,6 @@ import 'package:lean_redux/lean_redux.dart';
 /// Creates a Redux store that lets you mock actions/reducers.
 ///
 /// The MockStore lets you define mock actions/reducers for specific actions.
-///
-/// For more info: https://asyncredux.com AND https://pub.dev/packages/async_redux
 ///
 class MockStore<St> extends Store<St> {
   MockStore({
