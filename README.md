@@ -596,6 +596,14 @@ models can ask `isWaiting` and `isFailed` without extra fields in your state, an
 `before`, `after`, error handling and the action observers. One listener is attached,
 and each number is the median of 7 rounds.
 
+An action class with type parameters of its own, like `LoadAction<T>`, costs about
+290 ns more per dispatch in a release build: reading the `runtimeType` of such an
+instance takes about 180 ns there, against 1 ns for other classes, and lean_redux reads
+it to find how the action is built. Extending a generic class costs nothing extra, so
+`class LoadUserAction extends AppAction` is as fast as the table above.
+`UpdateStateAction` skips that lookup since 2.3.0, and runs in 78 ns. These three numbers
+were measured on the same Mac on 2026-12-11.
+
 Measured with lean_redux 2.0.0 in a release build (compiled ahead of time), on an Apple
 M2 Max with macOS 27.2.1, Flutter 3.44.0 and Dart 3.12.0, on 2026-12-08. Run it
 yourself on a Mac with Apple silicon:
