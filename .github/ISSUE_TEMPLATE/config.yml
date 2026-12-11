@@ -1,0 +1,9 @@
+# Questions go to Discussions, so issues stay for bugs and feature requests.
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/EduardoYamauchi/lean_redux/discussions/categories/q-a
+    about: How to do something with lean_redux, or whether it fits your case.
+  - name: Report a security problem
+    url: https://github.com/EduardoYamauchi/lean_redux/security/policy
+    about: Please don't open a public issue. Follow SECURITY.md instead.

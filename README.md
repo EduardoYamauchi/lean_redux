@@ -282,6 +282,30 @@ On the right, the server fails on purpose. The refresh retries before it shows t
 error, the check mark goes back, the failed delete opens a dialog, and Retry brings the
 list back once the server answers again.
 
+### VS Code snippets
+
+[`snippets/lean_redux.code-snippets`](snippets/lean_redux.code-snippets) has snippets for
+the parts above. Put it in your project's `.vscode` folder:
+
+```bash
+mkdir -p .vscode
+curl -o .vscode/lean_redux.code-snippets \
+  https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/snippets/lean_redux.code-snippets
+```
+
+| Prefix | Writes |
+|---|---|
+| `lrstate` | An immutable state class with `copy` |
+| `lraction` | A sync action |
+| `lrasync` | An async action |
+| `lrconnector` | A connector with its factory, view model and dumb widget |
+| `lrfactory` | A factory with a loading flag, an error and a callback |
+| `lrvm` | The view model that goes with `lrfactory` |
+
+Action names already end in `Action`, so you type only the first part. A test expands
+every snippet with its default values and the analyzer checks the result, so the
+snippets can't drift from the API.
+
 ### Using an AI agent
 
 The package ships an [Agent Skill](https://agentskills.io) in
@@ -533,6 +557,7 @@ These are facts you can check. Each one links to its evidence.
 | One way to change the state | Widgets get data and callbacks from a view model, and only actions change the state. Debug builds reject an action whose name doesn't end with `Action` | [`test/action_suffix_test.dart`](test/action_suffix_test.dart), [`test/readme_example_test.dart`](test/readme_example_test.dart) |
 | Line coverage | More than 99% of `lib/`. CI fails below 99% | [CI coverage job](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
 | Platforms | The tests pass on Linux, macOS and Windows, and the web tests in Chrome. On the oldest supported Flutter (3.38.1, with Dart 3.10), on 3.44, and on the latest stable | [CI test matrix](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
+| Editor snippets | Each VS Code snippet, expanded, compiles and passes the analyzer | [`test/snippets_test.dart`](test/snippets_test.dart) |
 | README examples | Every snippet in this README compiles and runs as a test | [`test/readme_example_test.dart`](test/readme_example_test.dart), [`test/readme_async_example_test.dart`](test/readme_async_example_test.dart), [`test/readme_inspector_example_test.dart`](test/readme_inspector_example_test.dart) |
 | Static analysis | Zero analyzer issues, with infos treated as errors | [`analysis_options.yaml`](analysis_options.yaml) |
 | pub.dev score | 160 of 160 pub points. CI runs pana, the tool pub.dev uses, on the latest stable Flutter and fails below 160 | [CI pub.dev score job](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
@@ -637,7 +662,8 @@ get for a version tag.
 
 ## Contributing
 
-Report bugs and ask questions in [GitHub issues](https://github.com/EduardoYamauchi/lean_redux/issues).
+Ask questions and share ideas in [GitHub Discussions](https://github.com/EduardoYamauchi/lean_redux/discussions).
+Report bugs in [GitHub issues](https://github.com/EduardoYamauchi/lean_redux/issues).
 Pull requests are welcome. See [CONTRIBUTORS.md](CONTRIBUTORS.md) for how to
 contribute and for the people behind this code. Report security problems as described in
 [SECURITY.md](SECURITY.md).
