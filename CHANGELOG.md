@@ -1,3 +1,32 @@
+## 2.3.0-dev.1
+
+`UpdateStateAction` dispatches about 3x faster in release builds.
+
+* Reading the `runtimeType` of a generic class like `UpdateStateAction<AppState>`
+  costs about 170 ns in AOT code, and dispatch did it every time. The action now works
+  out what it needs when it's created. On the Mac where it was measured, a dispatch went
+  from about 248 ns to 78 ns. Your own non-generic actions don't change. The README's
+  Speed section says what a generic action class of your own costs.
+
+An analyzer plugin, [lean_redux_lints](lean_redux_lints), published as its own package.
+
+* `action_name_suffix` warns when an action class name doesn't end in `Action`, while
+  you type, before the debug assert fires.
+* `avoid_store_in_widgets` warns when a widget or its `State` reads the store or
+  dispatches through it instead of using a view model.
+* Apps enable it in `analysis_options.yaml`, so it never becomes a dependency. It needs
+  Dart 3.10 or newer.
+
+Two more examples, and snippets for VS Code.
+
+* `example/lib/counter` is the Quick start code as an app, with loading and error
+  states. `example/lib/sign_up` is a form validated as you type, with a server that
+  can refuse it. Both have tests, and the README shows them in GIFs.
+* `snippets/lean_redux.code-snippets` writes a state, an action, a connector, a factory
+  and a view model. A test expands each snippet and the analyzer checks the result.
+
+Questions now go to GitHub Discussions. The publish workflow uses setup-dart 1.8.2.
+
 ## 2.2.3
 
 No changes to the code. The persistence, throttle and action order tests no longer
