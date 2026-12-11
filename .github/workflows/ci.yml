@@ -93,7 +93,33 @@ jobs:
       - run: flutter pub get
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --fatal-infos --fatal-warnings
+      # The example enables the lean_redux_lints plugin. Before Flutter 3.50,
+      # flutter analyze exits before plugins report, and dart analyze waits.
+      - run: dart analyze --fatal-infos
       - run: flutter test
+
+  # The analyzer plugin in lean_redux_lints/ is a separate package, published
+  # on its own.
+  lints-plugin:
+    name: Analyzer plugin (lean_redux_lints)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lean_redux_lints
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Flutter 3.44.0
+        working-directory: .
+        run: |
+          git clone --depth 1 --branch 3.44.0 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: dart pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: dart analyze --fatal-infos
+      - run: dart test
+      - run: dart pub publish --dry-run
 
   pub-points:
     name: pub.dev score

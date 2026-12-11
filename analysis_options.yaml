@@ -37,6 +37,8 @@ analyzer:
     - 'benchmark/**'
     # The DevTools extension, a separate Flutter web app with its own CI job.
     - 'devtools_extension/**'
+    # The analyzer plugin, a separate Dart package with its own CI job.
+    - 'lean_redux_lints/**'
 
 # https://github.com/dart-lang/linter/blob/master/example/all.yaml
 linter:

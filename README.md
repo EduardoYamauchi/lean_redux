@@ -294,6 +294,23 @@ On the right, the server fails on purpose. The refresh retries before it shows t
 error, the check mark goes back, the failed delete opens a dialog, and Retry brings the
 list back once the server answers again.
 
+### Analyzer plugin
+
+[lean_redux_lints](lean_redux_lints) is an analyzer plugin with two warnings. One
+catches an action class whose name doesn't end in `Action`, and the other catches a
+widget that reads the store or dispatches through it instead of using a view model.
+Enable it in your `analysis_options.yaml`, not in `pubspec.yaml`, so it never becomes a
+dependency of your app:
+
+```yaml
+plugins:
+  lean_redux_lints: ^0.1.0
+```
+
+Then restart the Dart analysis server. Your editor and `dart analyze` show the
+warnings. It needs Dart 3.10 or newer, and its
+[README](lean_redux_lints/README.md) lists what to know on older Flutter versions.
+
 ### VS Code snippets
 
 [`snippets/lean_redux.code-snippets`](snippets/lean_redux.code-snippets) has snippets for
@@ -570,6 +587,7 @@ These are facts you can check. Each one links to its evidence.
 | Line coverage | More than 99% of `lib/`. CI fails below 99% | [CI coverage job](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
 | Platforms | The tests pass on Linux, macOS and Windows, and the web tests in Chrome. On the oldest supported Flutter (3.38.1, with Dart 3.10), on 3.44, and on the latest stable | [CI test matrix](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
 | Editor snippets | Each VS Code snippet, expanded, compiles and passes the analyzer | [`test/snippets_test.dart`](test/snippets_test.dart) |
+| Analyzer plugin | Each rule has tests for what it reports and what it leaves alone, and CI runs the plugin on the example app | [`lean_redux_lints/test`](lean_redux_lints/test) |
 | README examples | Every snippet in this README compiles and runs as a test | [`test/readme_example_test.dart`](test/readme_example_test.dart), [`test/readme_async_example_test.dart`](test/readme_async_example_test.dart), [`test/readme_inspector_example_test.dart`](test/readme_inspector_example_test.dart) |
 | Static analysis | Zero analyzer issues, with infos treated as errors | [`analysis_options.yaml`](analysis_options.yaml) |
 | pub.dev score | 160 of 160 pub points. CI runs pana, the tool pub.dev uses, on the latest stable Flutter and fails below 160 | [CI pub.dev score job](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |

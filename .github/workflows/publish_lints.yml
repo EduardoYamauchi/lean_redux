@@ -1,0 +1,173 @@
+name: Publish lean_redux_lints
+
+# Pushing a tag like lean_redux_lints-v1.2.3 publishes that version of the
+# analyzer plugin in lean_redux_lints/ to pub.dev, the same way publish.yml
+# publishes lean_redux: no stored secret, a short-lived GitHub OIDC token that
+# pub.dev checks for this repository, the tag pattern lean_redux_lints-v{{version}}
+# and the pub.dev environment. The tag must point to a commit on main.
+#
+# After publishing, the provenance job signs the archive that pub.dev serves:
+#
+#   curl -LO https://pub.dev/api/archives/lean_redux_lints-<version>.tar.gz
+#   gh attestation verify lean_redux_lints-<version>.tar.gz --repo EduardoYamauchi/lean_redux
+#
+# Running it by hand checks the package and builds the archive, without
+# publishing.
+
+on:
+  push:
+    tags:
+      - 'lean_redux_lints-v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: lean_redux_lints
+
+jobs:
+  check:
+    name: Check version
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: check
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version="$(sed -n 's/^version: *//p' pubspec.yaml)"
+          if [ "$REF_TYPE" = tag ]; then
+            if [ "$REF_NAME" != "lean_redux_lints-v$version" ]; then
+              echo "::error::Tag $REF_NAME does not match version $version in lean_redux_lints/pubspec.yaml"
+              exit 1
+            fi
+            git fetch --quiet --no-tags origin main
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+              echo "::error::Tag $REF_NAME points to a commit that is not on main"
+              exit 1
+            fi
+          fi
+          status="$(curl -s -o /dev/null -w '%{http_code}' "https://pub.dev/api/packages/lean_redux_lints/versions/$version")"
+          case "$status" in
+            200)
+              echo "::notice::lean_redux_lints $version is already on pub.dev"
+              echo "publish=false" >> "$GITHUB_OUTPUT" ;;
+            404)
+              echo "publish=true" >> "$GITHUB_OUTPUT" ;;
+            *)
+              echo "::error::pub.dev answered HTTP $status"
+              exit 1 ;;
+          esac
+
+  validate:
+    name: Validate package
+    needs: check
+    if: needs.check.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - run: dart pub get
+      - run: dart analyze --fatal-infos
+      - run: dart test
+      - run: dart pub publish --dry-run
+
+  # Builds the archive without network, so nothing but the checkout can end up
+  # in it.
+  package:
+    name: Package archive
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - name: Package archive for provenance
+        run: |
+          sudo -E unshare -n sudo -u "$(whoami)" -E env "PATH=$PATH" "HOME=$HOME" \
+            dart pub publish --to-archive="$RUNNER_TEMP/package.tar.gz" --skip-validation
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lints-archive
+          path: ${{ runner.temp }}/package.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: Publish to pub.dev
+    needs: package
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_type == 'tag' && 'pub.dev' || '' }}
+    permissions:
+      id-token: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lints-archive
+          path: ${{ runner.temp }}
+      - name: Publish to pub.dev
+        if: github.ref_type == 'tag'
+        run: dart pub publish --from-archive="$RUNNER_TEMP/package.tar.gz" --force
+      - name: List the archive (manual runs)
+        if: github.ref_type != 'tag'
+        run: |
+          tar -ztvf "$RUNNER_TEMP/package.tar.gz"
+          tar -ztf "$RUNNER_TEMP/package.tar.gz" | grep -qx pubspec.yaml
+          tar -ztf "$RUNNER_TEMP/package.tar.gz" | grep -qx lib/main.dart
+
+  # Checks that pub.dev serves exactly the uploaded archive, and signs a SLSA
+  # build provenance for it with Sigstore.
+  provenance:
+    name: Signed provenance
+    needs: publish
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lints-archive
+          path: ${{ runner.temp }}/archive
+      - name: pub.dev serves this archive
+        id: archive
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version="${REF_NAME#lean_redux_lints-v}"
+          file="$RUNNER_TEMP/lean_redux_lints-$version.tar.gz"
+          mv "$RUNNER_TEMP/archive/package.tar.gz" "$file"
+          local_sha="$(sha256sum "$file" | cut -d' ' -f1)"
+          for attempt in 1 2 3 4 5 6; do
+            remote_sha="$(curl -s "https://pub.dev/api/packages/lean_redux_lints/versions/$version" \
+              | python3 -c 'import json, sys; print(json.load(sys.stdin).get("archive_sha256", ""))' || true)"
+            [ -n "$remote_sha" ] && break
+            sleep 10
+          done
+          if [ "$local_sha" != "$remote_sha" ]; then
+            echo "::error::Archive $local_sha differs from pub.dev's $remote_sha"
+            exit 1
+          fi
+          echo "path=$file" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ steps.archive.outputs.path }}
