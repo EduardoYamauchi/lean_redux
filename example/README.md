@@ -54,7 +54,7 @@ fails**. Turn them on to see the loading, retry and error paths.
        alt="Adding a task, checking one off, filtering by Active and Done, searching, and opening a task to mark it done.">
   &nbsp;
   <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_errors.gif" width="45%"
-       alt="With Server fails on: the refresh retries and then shows an error banner, a check mark goes back, a failed delete opens a dialog, and Retry brings the list back.">
+       alt="With Server fails on: the refresh retries and then shows an error banner, a failed delete opens a dialog, a check mark goes back, and Retry brings the list back.">
 </p>
 
 ### Where to look in the task list
