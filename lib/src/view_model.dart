@@ -56,24 +56,17 @@ abstract class Vm {
   /// * Inspect the view-model properties directly, or
   ///
   /// * Call any of the view-model callbacks. If the callbacks dispatch actions,
-  /// you use `await store.waitActionType(MyAction)`,
-  /// or `await store.waitAllActionTypes([MyAction, OtherAction])`,
-  /// or `await store.waitCondition((state) => ...)`, or if necessary you can even
-  /// record all dispatched actions and state changes with `Store.record.start()`
-  /// and `Store.record.stop()`.
+  /// wait for them with `await store.waitActions(types: [MyAction])` or
+  /// `await store.waitCondition((state) => ...)`, both from
+  /// `package:lean_redux/testing.dart`.
   ///
   /// Example:
-  /// ```
+  /// ```dart
   /// var store = Store(initialState: User("Mary"));
   /// var vm = Vm.createFrom(store, MyFactory());
   ///
   /// // Checking a view-model property.
   /// expect(vm.user.name, "Mary");
-  ///
-  /// // Calling a view-model callback and waiting for the action to finish.
-  /// vm.onChangeNameTo("Bill"); // Dispatches SetNameAction("Bill").
-  /// await store.waitActionType(SetNameAction);
-  /// expect(store.state.name, "Bill");
   ///
   /// // Calling a view-model callback and waiting for the state to change.
   /// vm.onChangeNameTo("Bill"); // Dispatches SetNameAction("Bill").
@@ -322,9 +315,8 @@ abstract class VmFactory<St, T extends Widget?, Model extends Vm> {
   ///
   /// Method [dispatch] is of type [Dispatch].
   ///
-  /// See also:
-  /// - [dispatchSync] which dispatches sync actions, and throws if the action is async.
-  /// - [dispatchAndWait] which dispatches both sync and async actions, and returns a Future.
+  /// See also [dispatchAndWait], which returns a Future that completes when
+  /// the action finishes.
   ///
   Dispatch<St> get dispatch => _store.dispatch;
 
@@ -351,30 +343,9 @@ abstract class VmFactory<St, T extends Widget?, Model extends Vm> {
   /// var status = await store.dispatchAndWait(MyAction());
   /// ```
   ///
-  /// See also:
-  /// - [dispatch] which dispatches both sync and async actions.
-  /// - [dispatchSync] which dispatches sync actions, and throws if the action is async.
+  /// See also [dispatch], which doesn't wait.
   ///
   DispatchAndWait<St> get dispatchAndWait => _store.dispatchAndWait;
-
-  /// Dispatches the action, applying its reducer, and possibly changing the store state.
-  /// However, if the action is ASYNC, it will throw a [StoreException].
-  ///
-  /// If you pass the [notify] parameter as `false`, widgets will not necessarily rebuild because
-  /// of this action, even if it changes the state.
-  ///
-  /// Method [dispatchSync] is of type [DispatchSync]. It returns `ActionStatus`,
-  /// which means you can also get the final status of the action:
-  ///
-  /// ```dart
-  /// var status = store.dispatchSync(MyAction());
-  /// ```
-  ///
-  /// See also:
-  /// - [dispatch] which dispatches both sync and async actions.
-  /// - [dispatchAndWait] which dispatches both sync and async actions, and returns a Future.
-  ///
-  DispatchSync<St> get dispatchSync => _store.dispatchSync;
 
   /// You can use [isWaiting] to check if:
   /// * A specific async ACTION is currently being processed.
@@ -434,54 +405,6 @@ abstract class VmFactory<St, T extends Widget?, Model extends Vm> {
   /// Note: This method uses the EXACT type in [actionTypeOrList]. Subtypes are not considered.
   void clearExceptionFor(Object actionTypeOrList) =>
       _store.clearExceptionFor(actionTypeOrList);
-
-  /// Returns a future which will complete when the given state [condition] is true.
-  /// If the condition is already true when the method is called, the future completes immediately.
-  ///
-  /// You may also provide a [timeoutMillis], which by default is 10 minutes.
-  /// To disable the timeout, make it -1.
-  /// If you want, you can modify [Store.defaultTimeoutMillis] to change the default timeout.
-  ///
-  /// ```dart
-  /// var action = await store.waitCondition((state) => state.name == "Bill");
-  /// expect(action, isA<ChangeNameAction>());
-  /// ```
-  Future<ReduxAction<St>?> waitCondition(
-    bool Function(St) condition, {
-    int? timeoutMillis,
-  }) => _store.waitCondition(condition, timeoutMillis: timeoutMillis);
-
-  /// Returns a future that completes when ALL given [actions] finished dispatching.
-  /// You MUST provide at list one action, or an error will be thrown.
-  ///
-  /// If [completeImmediately] is `false` (the default), this method will throw [StoreException]
-  /// if none of the given actions are in progress when the method is called. Otherwise, the future
-  /// will complete immediately and throw no error.
-  ///
-  /// Example:
-  ///
-  /// ```ts
-  /// // Dispatching two actions in PARALLEL and waiting for both to finish.
-  /// var action1 = ChangeNameAction('Bill');
-  /// var action2 = ChangeAgeAction(42);
-  /// await waitAllActions([action1, action2]);
-  ///
-  /// // Compare this to dispatching the actions in SERIES:
-  /// await dispatchAndWait(action1);
-  /// await dispatchAndWait(action2);
-  /// ```
-  Future<void> waitAllActions(
-    List<ReduxAction<St>> actions, {
-    bool completeImmediately = false,
-  }) {
-    if (actions.isEmpty) {
-      throw StoreException('You have to provide a non-empty list of actions.');
-    }
-    return _store.waitAllActions(
-      actions,
-      completeImmediately: completeImmediately,
-    );
-  }
 
   /// Gets the first error from the error queue, and removes it from the queue.
   UserException? getAndRemoveFirstError() => _store.getAndRemoveFirstError();

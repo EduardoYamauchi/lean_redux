@@ -6,7 +6,7 @@ import 'dart:collection';
 import 'package:flutter/widgets.dart' hide Action;
 
 import '../lean_redux.dart';
-import 'connector_tester.dart';
+import '../testing.dart';
 
 /// Predicate used in [StoreTester.waitCondition].
 /// Return true to stop waiting, and get the last state.

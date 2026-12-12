@@ -10,7 +10,7 @@ import '../lean_redux.dart';
 /// Example: Suppose you have a `StoreConnector` which dispatches `SomeAction`
 /// on its `onInit`. How could you test that?
 ///
-/// ```
+/// ```dart
 /// class MyConnector extends StatelessWidget {
 ///   Widget build(BuildContext context) => StoreConnector<AppState, Vm>(
 ///         vm: () => _Factory(),
@@ -21,9 +21,9 @@ import '../lean_redux.dart';
 ///   void _onInit(Store<AppState> store) => store.dispatch(SomeAction());
 /// }
 ///
-/// var storeTester = StoreTester(...);
-/// ConnectorTester(tester, MyConnector()).runOnInit();
-/// var info = await tester.waitUntil(SomeAction);
+/// var store = Store<AppState>(initialState: AppState.initial());
+/// store.getConnectorTester(MyConnector()).runOnInit();
+/// await store.waitActions(types: [SomeAction]);
 /// ```
 ///
 class ConnectorTester<St, Model> {

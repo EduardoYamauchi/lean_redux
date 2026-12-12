@@ -147,34 +147,10 @@ abstract class ReduxAction<St> {
   ///
   /// Method [dispatch] is of type [Dispatch].
   ///
-  /// See also:
-  /// - [dispatchAll] which dispatches all given actions in parallel.
-  /// - [dispatchSync] which dispatches sync actions, and throws if the action is async.
-  /// - [dispatchAndWaitAll] which dispatches all given actions, and returns a Future.
-  /// - [dispatchAndWait] which dispatches both sync and async actions, and returns a Future.
+  /// See also [dispatchAndWait], which returns a Future that completes when
+  /// the action finishes.
   ///
   Dispatch<St> get dispatch => _store.dispatch;
-
-  /// Dispatches the action, applying its reducer, and possibly changing the store state.
-  /// However, if the action is ASYNC, it will throw a [StoreException].
-  ///
-  /// If you pass the [notify] parameter as `false`, widgets will not necessarily rebuild because
-  /// of this action, even if it changes the state.
-  ///
-  /// Method [dispatchSync] is of type [DispatchSync]. It returns `ActionStatus`,
-  /// which means you can also get the final status of the action:
-  ///
-  /// ```dart
-  /// var status = store.dispatchSync(MyAction());
-  /// ```
-  ///
-  /// See also:
-  /// - [dispatch] which dispatches both sync and async actions.
-  /// - [dispatchAll] which dispatches all given actions in parallel.
-  /// - [dispatchAndWait] which dispatches both sync and async actions, and returns a Future.
-  /// - [dispatchAndWaitAll] which dispatches all given actions, and returns a Future.
-  ///
-  DispatchSync<St> get dispatchSync => _store.dispatchSync;
 
   /// Dispatches the action, applying its reducer, and possibly changing the store state.
   /// The action may be sync or async. In both cases, it returns a [Future] that resolves when
@@ -199,71 +175,9 @@ abstract class ReduxAction<St> {
   /// var status = await store.dispatchAndWait(MyAction());
   /// ```
   ///
-  /// See also:
-  /// - [dispatch] which dispatches both sync and async actions.
-  /// - [dispatchAll] which dispatches all given actions in parallel.
-  /// - [dispatchAndWaitAll] which dispatches all given actions, and returns a Future.
-  /// - [dispatchSync] which dispatches sync actions, and throws if the action is async.
+  /// See also [dispatch], which doesn't wait.
   ///
   DispatchAndWait<St> get dispatchAndWait => _store.dispatchAndWait;
-
-  /// Dispatches all given [actions] in parallel, applying their reducers, and possibly changing
-  /// the store state. The actions may be sync or async. It returns a [Future] that resolves when
-  /// ALL actions finish.
-  ///
-  /// ```dart
-  /// var actions = await store.dispatchAndWaitAll([BuyAction('IBM'), SellAction('TSLA')]);
-  /// ```
-  ///
-  /// Note this is exactly the same as doing:
-  ///
-  /// ```dart
-  /// var action1 = BuyAction('IBM');
-  /// var action2 = SellAction('TSLA');
-  /// dispatch(action1);
-  /// dispatch(action2);
-  /// await store.waitAllActions([action1, action2], completeImmediately = true);
-  /// var actions = [action1, action2];
-  /// ```
-  ///
-  /// If you pass the [notify] parameter as `false`, widgets will not necessarily rebuild because
-  /// of these actions, even if they change the state.
-  ///
-  /// Note: While the state change from the action's reducers will have been applied when the
-  /// Future resolves, other independent processes that the action may have started may still
-  /// be in progress.
-  ///
-  /// See also:
-  /// - [dispatch] which dispatches both sync and async actions.
-  /// - [dispatchAndWait] which dispatches both sync and async actions, and returns a Future.
-  /// - [dispatchSync] which dispatches sync actions, and throws if the action is async.
-  /// - [dispatchAll] which dispatches all given actions in parallel.
-  ///
-  Future<List<ReduxAction<St>>> Function(
-    List<ReduxAction<St>> actions, {
-    bool notify,
-  })
-  get dispatchAndWaitAll => _store.dispatchAndWaitAll;
-
-  /// Dispatches all given [actions] in parallel, applying their reducer, and possibly changing
-  /// the store state. It returns the same list of [actions], so that you can instantiate them
-  /// inline, but still get a list of them.
-  ///
-  /// ```dart
-  /// var actions = dispatchAll([BuyAction('IBM'), SellAction('TSLA')]);
-  /// ```
-  ///
-  /// If you pass the [notify] parameter as `false`, widgets will not necessarily rebuild because
-  /// of these actions, even if it changes the state.
-  ///
-  /// See also:
-  /// - [dispatch] which dispatches both sync and async actions.
-  /// - [dispatchAndWait] which dispatches both sync and async actions, and returns a Future.
-  /// - [dispatchAndWaitAll] which dispatches all given actions, and returns a Future.
-  /// - [dispatchSync] which dispatches sync actions, and throws if the action is async.
-  ///
-  List<ReduxAction<St>> Function(List<ReduxAction<St>> actions, {bool notify})
-  get dispatchAll => _store.dispatchAll;
 
   /// This is an optional method that may be overridden to run during action
   /// dispatching, before `reduce`. If this method throws an error, the
@@ -436,54 +350,6 @@ abstract class ReduxAction<St> {
   void clearExceptionFor(Object actionTypeOrList) =>
       _store.clearExceptionFor(actionTypeOrList);
 
-  /// Returns a future which will complete when the given state [condition] is true.
-  /// If the condition is already true when the method is called, the future completes immediately.
-  ///
-  /// You may also provide a [timeoutMillis], which by default is 10 minutes.
-  /// To disable the timeout, make it -1.
-  /// If you want, you can modify [Store.defaultTimeoutMillis] to change the default timeout.
-  ///
-  /// ```dart
-  /// var action = await store.waitCondition((state) => state.name == "Bill");
-  /// expect(action, isA<ChangeNameAction>());
-  /// ```
-  Future<ReduxAction<St>?> waitCondition(
-    bool Function(St) condition, {
-    int? timeoutMillis,
-  }) => _store.waitCondition(condition, timeoutMillis: timeoutMillis);
-
-  /// Returns a future that completes when ALL given [actions] finished dispatching.
-  /// You MUST provide at list one action, or an error will be thrown.
-  ///
-  /// If [completeImmediately] is `false` (the default), this method will throw [StoreException]
-  /// if none of the given actions are in progress when the method is called. Otherwise, the future
-  /// will complete immediately and throw no error.
-  ///
-  /// Example:
-  ///
-  /// ```ts
-  /// // Dispatching two actions in PARALLEL and waiting for both to finish.
-  /// var action1 = ChangeNameAction('Bill');
-  /// var action2 = ChangeAgeAction(42);
-  /// await waitAllActions([action1, action2]);
-  ///
-  /// // Compare this to dispatching the actions in SERIES:
-  /// await dispatchAndWait(action1);
-  /// await dispatchAndWait(action2);
-  /// ```
-  Future<void> waitAllActions(
-    List<ReduxAction<St>> actions, {
-    bool completeImmediately = false,
-  }) {
-    if (actions.isEmpty) {
-      throw StoreException('You have to provide a non-empty list of actions.');
-    }
-    return _store.waitAllActions(
-      actions,
-      completeImmediately: completeImmediately,
-    );
-  }
-
   /// An async reducer (one that returns `Future<AppState?>`) must never complete without at least
   /// one await, because this may result in state changes being lost. It's up to you to make sure
   /// all code paths in the reducer pass through at least one `await`.
@@ -625,29 +491,30 @@ class AbortDispatchException implements Exception {
   int get hashCode => 0;
 }
 
-/// The [UpdateStateAction] action is used to update the state of the Redux store, by applying
-/// the given [reducerFunction] to the current state.
+/// Sets the state in a test, without writing an action for it.
+///
+/// Import it from `package:lean_redux/testing.dart`. In app code, write a
+/// named action instead, so the change shows up with its name in the
+/// DevTools tab and in your observers.
 class UpdateStateAction<St> extends ReduxAction<St> {
   //
   final St? Function(St) reducerFunction;
 
-  /// When you don't need to use the current state to create the new state, you
-  /// can use the `UpdateStateAction` factory.
+  /// Replaces the state with [state].
   ///
-  /// Example:
-  /// ```
-  /// var newState = AppState(...);
-  /// store.dispatch(UpdateStateAction(newState));
+  /// ```dart
+  /// store.dispatch(UpdateStateAction(AppState(counter: 5)));
   /// ```
   factory UpdateStateAction(St state) =>
       UpdateStateAction.withReducer((_) => state);
 
-  /// When you need to use the current state to create the new state, you
-  /// can use `UpdateStateAction.withReducer`.
+  /// Applies [reducerFunction] to the current state. Returning `null` keeps
+  /// the state.
   ///
-  /// Example:
-  /// ```
-  /// store.dispatch(UpdateStateAction.withReducer((state) => state.copy(...)));
+  /// ```dart
+  /// store.dispatch(
+  ///   UpdateStateAction.withReducer((state) => state.copy(counter: 5)),
+  /// );
   /// ```
   UpdateStateAction.withReducer(this.reducerFunction) {
     // Works out the shape now, from this instance, so dispatch doesn't look it

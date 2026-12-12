@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
+import 'package:lean_redux/testing.dart';
 
 class IncAction extends ReduxAction<int> {
   @override
@@ -424,7 +425,7 @@ void main() {
       );
 
       // Lets the pending action finish before the test ends.
-      await tester.store.waitAllActions([], completeImmediately: true);
+      await tester.store.waitActions(completeImmediately: true);
     });
 
     test('waitAllUnordered throws when an action type is both '
@@ -471,7 +472,7 @@ void main() {
       );
 
       // Lets the pending action finish before the test ends.
-      await tester.store.waitAllActions([], completeImmediately: true);
+      await tester.store.waitActions(completeImmediately: true);
     });
 
     test('waitAllUnordered waits for the ignored actions to finish, '

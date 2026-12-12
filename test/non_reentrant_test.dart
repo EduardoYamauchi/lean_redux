@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
+import 'package:lean_redux/testing.dart';
 
 import 'bdd.dart';
 
@@ -74,7 +75,7 @@ void main() {
 
         // We let the first action finish, and wait for all actions.
         firstCanFinish.complete();
-        await store.waitAllActions([]);
+        await store.waitActions();
         expect(store.isWaiting(NonReentrantAsyncAction), false);
 
         // The only action that ran was the first one, which incremented by 10 (1+10 = 11).
