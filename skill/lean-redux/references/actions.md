@@ -13,7 +13,7 @@ If anything throws, `wrapError(error, stackTrace)` runs first, then the store's
 `GlobalWrapError`. Each can return another error, the same one, or `null` to swallow it.
 
 Inside an action you have `state` (current), `initialState` (when the action started),
-`env`, `dispatch`, `dispatchAndWait`, `dispatchSync`, `isWaiting`, `isFailed`,
+`env`, `dispatch`, `dispatchAndWait`, `isWaiting`, `isFailed`,
 `exceptionFor` and `status`.
 
 In an async `reduce`, read `state` again after each `await`: other actions may have
@@ -26,8 +26,8 @@ before the `await`.
 - `dispatchAndWait(action)` returns a `Future<ActionStatus>` that completes when the
   action ends. Check `status.isCompletedOk`, `isCompletedFailed`, `isDispatchAborted`,
   `originalError` and `wrappedError`.
-- `dispatchSync(action)` is for sync actions only, and throws for an async one.
-- `dispatchAll` and `dispatchAndWaitAll` take a list.
+- There are no other ways to dispatch in app code. `dispatchSync`, `dispatchAll` and
+  the wait methods are test tools (see testing.md).
 
 An action can dispatch other actions. To change the state from inside an async action
 before it ends, dispatch a small sync action for it.

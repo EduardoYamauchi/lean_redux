@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
+import 'package:lean_redux/testing.dart';
 
 void main() {
   group('dispatchAll', () {
@@ -138,7 +139,7 @@ void main() {
     );
   });
 
-  group('waitAllActionTypes', () {
+  group('waitActions with an empty list of types', () {
     test(
       'with an empty list, waits until no actions are in progress',
       () async {
@@ -146,7 +147,7 @@ void main() {
         store.dispatch(_AsyncAddAction(1, delayMillis: 5));
         store.dispatch(_AsyncAddAction(10, delayMillis: 15));
 
-        await store.waitAllActionTypes([]);
+        await store.waitActions(types: []);
 
         expect(store.state, 11);
         expect(store.actionsInProgress(), isEmpty);
@@ -158,17 +159,17 @@ void main() {
       final store = Store<int>(initialState: 0);
 
       expect(
-        () => store.waitAllActionTypes([]),
+        () => store.waitActions(types: []),
         throwsA(
           isA<StoreException>().having(
             (e) => e.msg,
             'msg',
-            contains('No actions are in progress'),
+            contains('No actions were in progress'),
           ),
         ),
       );
 
-      await store.waitAllActionTypes([], completeImmediately: true);
+      await store.waitActions(types: [], completeImmediately: true);
     });
   });
 
@@ -203,7 +204,7 @@ void main() {
         expect(store.actionsInProgressEqualTo({action1}), isFalse);
         expect(store.actionsInProgressEqualTo({action1, other}), isFalse);
 
-        await store.waitAllActions([action1, action2]);
+        await store.waitActions(actions: [action1, action2]);
         expect(store.actionsInProgressEqualTo({}), isTrue);
       },
     );

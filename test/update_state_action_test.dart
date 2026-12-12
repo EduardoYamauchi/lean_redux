@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
+import 'package:lean_redux/testing.dart';
 
 // UpdateStateAction works out whether it is sync from its own instance, in its
 // constructor, instead of by type. These tests check that the answer is the

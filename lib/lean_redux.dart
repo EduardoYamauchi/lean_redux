@@ -1,24 +1,20 @@
 export 'src/action_mixins.dart';
 export 'src/action_observer.dart';
 export 'src/advanced_user_exception.dart';
-export 'src/cache.dart';
-export 'src/cloud_sync.dart';
 export 'src/connection_exception.dart';
 export 'src/error_observer.dart';
 export 'src/event_redux.dart';
 export 'src/global_wrap_error.dart';
 export 'src/internet/internet_checker.dart';
 export 'src/log.dart';
-export 'src/mock_store.dart';
 export 'src/model_observer.dart';
 export 'src/navigate_action.dart';
 export 'src/persistor.dart';
 export 'src/state_observer.dart';
-export 'src/store.dart';
+export 'src/store.dart'
+    hide MockAction, MockStore, StoreTesting, UpdateStateAction;
 export 'src/store_exception.dart';
 export 'src/store_provider_and_connector.dart';
-export 'src/store_tester.dart';
-export 'src/test_info.dart';
 export 'src/user_exception.dart';
 export 'src/user_exception_dialog.dart';
 export 'src/view_model.dart';

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
+import 'package:lean_redux/testing.dart';
 
 /// Runs [body] in a guarded zone and returns the errors thrown asynchronously.
 Future<List<Object>> _collectAsyncErrors(FutureOr<void> Function() body) {

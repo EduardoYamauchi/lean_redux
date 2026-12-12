@@ -13,16 +13,16 @@ import 'package:lean_redux/src/devtools_bridge.dart';
 import 'package:lean_redux/src/process_persistence.dart';
 
 import 'connector_tester.dart';
+import 'test_info.dart';
 
+part 'mock_store.dart';
 part 'redux_action.dart';
+part 'store_testing.dart';
 
 typedef Reducer<St> = FutureOr<St?> Function();
 
 typedef Dispatch<St> =
     FutureOr<ActionStatus> Function(ReduxAction<St> action, {bool notify});
-
-typedef DispatchSync<St> =
-    ActionStatus Function(ReduxAction<St> action, {bool notify});
 
 typedef DispatchAndWait<St> =
     Future<ActionStatus> Function(ReduxAction<St> action, {bool notify});
@@ -88,7 +88,6 @@ class Store<St> {
     List<ActionObserver<St>>? actionObservers,
     List<StateObserver<St>>? stateObservers,
     Persistor<St>? persistor,
-    Persistor<St>? cloudSync,
     ModelObserver? modelObserver,
     ErrorObserver<St>? errorObserver,
     WrapReduce<St>? wrapReduce,
@@ -110,9 +109,6 @@ class Store<St> {
        _processPersistence = (persistor == null)
            ? null //
            : ProcessPersistence(persistor, initialState),
-       _processCloudSync = (cloudSync == null)
-           ? null //
-           : ProcessPersistence(cloudSync, initialState),
        _modelObserver = modelObserver,
        _errorObserver = errorObserver,
        _globalWrapError = globalWrapError,
@@ -351,8 +347,6 @@ class Store<St> {
 
   final ProcessPersistence<St>? _processPersistence;
 
-  final ProcessPersistence<St>? _processCloudSync;
-
   final ModelObserver? _modelObserver;
 
   final ErrorObserver<St>? _errorObserver;
@@ -381,8 +375,6 @@ class Store<St> {
   TestInfoPrinter? _testInfoPrinter;
   StreamController<TestInfo<St>>? _testInfoController;
 
-  TestInfoPrinter? get testInfoPrinter => _testInfoPrinter;
-
   /// A stream that emits the current state when it changes.
   ///
   /// Changes made in the same microtask are batched: the stream emits once, in
@@ -394,7 +386,7 @@ class Store<St> {
   /// # Example
   ///
   ///     // Create the Store;
-  ///     final store = new Store<int>(initialState: 0);
+  ///     final store = Store<int>(initialState: 0);
   ///
   ///     // Listen to the Store's onChange stream, and print the latest
   ///     // state to the console whenever the reducer produces a new state.
@@ -409,12 +401,6 @@ class Store<St> {
   ///
   Stream<St> get onChange => _changeController.stream;
 
-  /// Used by the storeTester.
-  Stream<TestInfo<St>> get onReduce => (_testInfoController != null)
-      ? //
-        _testInfoController!.stream
-      : Stream<TestInfo<St>>.empty();
-
   /// Pause the [Persistor] temporarily.
   ///
   /// When [pausePersistor] is called, the Persistor will not start a new persistence process,
@@ -426,19 +412,6 @@ class Store<St> {
   ///
   void pausePersistor() {
     _processPersistence?.pause();
-  }
-
-  /// Pause the [CloudSync] temporarily.
-  ///
-  /// When [pauseCloudSync] is called, the cloud sync will not start a new persistence process,
-  /// until method [resumeCloudSync] is called. This will not affect the current persistence
-  /// process, if one is currently running.
-  ///
-  /// Note: A cloud sync process starts when the [CloudSync.persistDifference] method is called,
-  /// and finishes when the future returned by that method completes.
-  ///
-  void pauseCloudSync() {
-    _processCloudSync?.pause();
   }
 
   /// Persists the current state (if it's not yet persisted), then pauses the [Persistor]
@@ -458,42 +431,15 @@ class Store<St> {
     _processPersistence?.persistAndPause();
   }
 
-  /// Saves the current state (if it's not yet saved) to the cloud, then pauses
-  /// the [CloudSync] temporarily.
-  ///
-  /// When [persistAndPauseCloudSync] is called, this will not affect the current cloud save
-  /// process, if one is currently running. If no cloud save process was running, it will
-  /// immediately start a new save process (ignoring [CloudSync.throttle]).
-  ///
-  /// Then, the CloudSync will not start another cloud save process, until method
-  /// [resumeCloudSync] is called.
-  ///
-  /// Note: A cloud save process starts when the [CloudSync.persistDifference] method is called,
-  /// and finishes when the future returned by that method completes.
-  ///
-  void persistAndPauseCloudSync() {
-    _processCloudSync?.persistAndPause();
-  }
-
   /// Resumes persistence by the [Persistor],
   /// after calling [pausePersistor] or [persistAndPausePersistor].
   void resumePersistor() {
     _processPersistence?.resume();
   }
 
-  /// Resumes persistence by the [CloudSync],
-  /// after calling [pauseCloudSync] or [persistAndPauseCloudSync].
-  void resumeCloudSync() {
-    _processCloudSync?.resume();
-  }
-
   /// Asks the [Persistor] to save the [initialState] in the local persistence.
   Future<void> saveInitialStateInPersistence(St initialState) async =>
       _processPersistence?.saveInitialState(initialState);
-
-  /// Asks the [CloudSync] to save the [initialState] in the cloud.
-  Future<void> saveInitialStateInCloud(St initialState) async =>
-      _processCloudSync?.saveInitialState(initialState);
 
   /// Asks the [Persistor] to read the state from the local persistence.
   /// Important: If you use this, you MUST put this state into the store.
@@ -501,36 +447,13 @@ class Store<St> {
   Future<St?> readStateFromPersistence() async =>
       _processPersistence?.readState();
 
-  /// Asks the [CloudSync] to read the state from the cloud.
-  /// Important: If you use this, you MUST put this state into the store.
-  /// The CloudSync will assume that's the case, and will not work properly otherwise.
-  Future<St?> readStateFromCloudSync() async => _processCloudSync?.readState();
-
-  /// Asks the [Persistor] to delete the saved state from the cloud.
+  /// Asks the [Persistor] to delete the saved state from the local persistence.
   Future<void> deleteStateFromPersistence() async =>
       _processPersistence?.deleteState();
-
-  /// Asks the [CloudSync] to delete the saved state from the cloud.
-  Future<void> deleteStateFromCloud() async => _processCloudSync?.deleteState();
 
   /// Gets, from the [Persistor], the last state that was saved to the local persistence.
   St? getLastPersistedStateFromPersistor() =>
       _processPersistence?.lastPersistedState;
-
-  /// Gets, from the [CloudSync], the last state that was saved to the cloud.
-  St? getLastPersistedStateFromCloudSync() =>
-      _processCloudSync?.lastPersistedState;
-
-  /// Turns on testing capabilities, if not already.
-  void initTestInfoController() {
-    _testInfoController ??= StreamController.broadcast(sync: false);
-  }
-
-  /// Changes the testInfoPrinter.
-  void initTestInfoPrinter(TestInfoPrinter testInfoPrinter) {
-    _testInfoPrinter = testInfoPrinter;
-    initTestInfoController();
-  }
 
   /// Changes the state without an action. Only for tests: in app code, only
   /// actions change the state, and the analyzer warns about any other use.
@@ -541,156 +464,10 @@ class Store<St> {
     _stateTimestamp = DateTime.timestamp();
   }
 
-  /// The global default timeout for the wait functions like [waitCondition] etc
-  /// is 10 minutes. This value is not final and can be modified.
+  /// The default timeout of [StoreTesting.waitCondition] and
+  /// [StoreTesting.waitActions] is 10 minutes. This value is not final and can be modified.
   /// To disable the timeout, make it -1.
   static int defaultTimeoutMillis = 60 * 1000 * 10;
-
-  /// Returns a future which will complete when the given state [condition] is true.
-  ///
-  /// If [completeImmediately] is `true` (the default) and the condition was already true when
-  /// the method was called, the future will complete immediately and throw no errors.
-  ///
-  /// If [completeImmediately] is `false` and the condition was already true when
-  /// the method was called, it will throw a [StoreException].
-  ///
-  /// Note: The default here is `true`, while in the other `wait` methods
-  /// like [waitActionCondition] it's `false`. This makes sense because of
-  /// the different use cases for these methods.
-  ///
-  /// You may also provide a [timeoutMillis], which by default is 10 minutes.
-  /// To disable the timeout, make it -1.
-  /// If you want, you can modify [defaultTimeoutMillis] to change the default timeout.
-  ///
-  /// This method is useful in tests, and it returns the action which changed
-  /// the store state into the condition, in case you need it:
-  ///
-  /// ```dart
-  /// var action = await store.waitCondition((state) => state.name == "Bill");
-  /// expect(action, isA<ChangeNameAction>());
-  /// ```
-  ///
-  /// This method is also eventually useful in production code, in which case you
-  /// should avoid waiting for conditions that may take a very long time to complete,
-  /// as checking the condition is an overhead to every state change.
-  ///
-  /// Examples:
-  ///
-  /// ```ts
-  /// // Dispatches an actions that changes the state, then await for the state change:
-  /// expect(store.state.name, 'John')
-  /// dispatch(ChangeNameAction("Bill"));
-  /// var action = await store.waitCondition((state) => state.name == "Bill");
-  /// expect(action, isA<ChangeNameAction>());
-  /// expect(store.state.name, 'Bill');
-  ///
-  /// // Dispatches actions and wait until no actions are in progress.
-  /// dispatch(BuyStockAction('IBM'));
-  /// dispatch(BuyStockAction('TSLA'));
-  /// await waitAllActions([]);
-  /// expect(state.stocks, ['IBM', 'TSLA']);
-  ///
-  /// // Dispatches two actions in PARALLEL and wait for their TYPES:
-  /// expect(store.state.portfolio, ['TSLA']);
-  /// dispatch(BuyAction('IBM'));
-  /// dispatch(SellAction('TSLA'));
-  /// await store.waitAllActionTypes([BuyAction, SellAction]);
-  /// expect(store.state.portfolio, ['IBM']);
-  ///
-  /// // Dispatches actions in PARALLEL and wait until no actions are in progress.
-  /// dispatch(BuyAction('IBM'));
-  /// dispatch(BuyAction('TSLA'));
-  /// await store.waitAllActions([]);
-  /// expect(store.state.portfolio.containsAll('IBM', 'TSLA'), isFalse);
-  ///
-  /// // Dispatches two actions in PARALLEL and wait for them:
-  /// let action1 = BuyAction('IBM');
-  /// let action2 = SellAction('TSLA');
-  /// dispatch(action1);
-  /// dispatch(action2);
-  /// await store.waitAllActions([action1, action2]);
-  /// expect(store.state.portfolio.contains('IBM'), isTrue);
-  /// expect(store.state.portfolio.contains('TSLA'), isFalse);
-  ///
-  /// // Dispatches two actions in SERIES and wait for them:
-  /// await dispatchAndWait(BuyAction('IBM'));
-  /// await dispatchAndWait(SellAction('TSLA'));
-  /// expect(store.state.portfolio.containsAll('IBM', 'TSLA'), isFalse);
-  ///
-  /// // Wait until some action of a given type is dispatched.
-  /// dispatch(DoALotOfStuffAction());
-  /// var action = store.waitActionType(ChangeNameAction);
-  /// expect(action, isA<ChangeNameAction>());
-  /// expect(action.status.isCompleteOk, isTrue);
-  /// expect(store.state.name, 'Bill');
-  ///
-  /// // Wait until some action of the given types is dispatched.
-  /// dispatch(ProcessStocksAction());
-  /// var action = store.waitAnyActionTypeFinishes([BuyAction, SellAction]);
-  /// expect(store.state.portfolio.contains('IBM'), isTrue);
-  /// ```
-  ///
-  /// See also:
-  /// [waitCondition] - Waits until the state is in a given condition.
-  /// [waitActionCondition] - Waits until the actions in progress meet a given condition.
-  /// [waitAllActions] - Waits until the given actions are NOT in progress, or no actions are in progress.
-  /// [waitActionType] - Waits until an action of a given type is NOT in progress.
-  /// [waitAllActionTypes] - Waits until all actions of the given type are NOT in progress.
-  /// [waitAnyActionTypeFinishes] - Waits until ANY action of the given types finish dispatching.
-  ///
-  Future<ReduxAction<St>?> waitCondition(
-    bool Function(St) condition, {
-    //
-    /// If `completeImmediately` is `true` (the default) and the condition was already true when
-    /// the method was called, the future will complete immediately and throw no errors.
-    ///
-    /// If `completeImmediately` is `false` and the condition was already true when
-    /// the method was called, it will throw a [StoreException].
-    ///
-    /// Note: The default here is `true`, while in the other `wait` methods
-    /// like [waitActionCondition] it's `false`. This makes sense because of
-    /// the different use cases for these methods.
-    bool completeImmediately = true,
-    //
-    /// The maximum time to wait for the condition to be met. The default is 10 minutes.
-    /// To disable the timeout, make it -1.
-    int? timeoutMillis,
-  }) async {
-    //
-    // If the condition is already true when `waitCondition` is called.
-    if (condition(_state)) {
-      // Complete and return null (no trigger action).
-      if (completeImmediately) {
-        return Future.value(null);
-      } else {
-        throw StoreException(
-          "Awaited state condition was already true, "
-          "and the future completed immediately.",
-        );
-      }
-    }
-    //
-    else {
-      var completer = Completer<ReduxAction<St>?>();
-
-      _stateConditionCompleters[condition] = completer;
-
-      int timeout = timeoutMillis ?? defaultTimeoutMillis;
-      var future = completer.future;
-
-      if (timeout >= 0) {
-        future = completer.future.timeout(
-          Duration(milliseconds: timeout),
-          onTimeout: () {
-            _stateConditionCompleters.remove(condition);
-            throw TimeoutException(null, Duration(milliseconds: timeout));
-          },
-        );
-      }
-
-      return future;
-    }
-  }
 
   // This map will hold the completers for each ACTION condition checker function.
   // 1) The set key is the condition checker function.
@@ -708,600 +485,6 @@ class Store<St> {
   // 2) The value is the completer, that informs the action that triggered the condition.
   final _stateConditionCompleters =
       <bool Function(St), Completer<ReduxAction<St>?>>{};
-
-  /// Returns a future that completes when some actions meet the given [condition].
-  ///
-  /// If [completeImmediately] is `false` (the default), this method will throw [StoreException]
-  /// if the condition was already true when the method was called. Otherwise, the future will
-  /// complete immediately and throw no error.
-  ///
-  /// The [condition] is a function that takes the set of actions "in progress", as well as an
-  /// action that just entered the set (by being dispatched) or left the set (by finishing
-  /// dispatching). The function should return `true` when the condition is met, and `false`
-  /// otherwise. For example:
-  ///
-  /// ```dart
-  /// var action = await store.waitActionCondition((actionsInProgress, triggerAction) { ... }
-  /// ```
-  ///
-  /// You get back an unmodifiable set of the actions being dispatched that met the condition,
-  /// as well as the action that triggered the condition by being added or removed from the set.
-  ///
-  /// Note: The condition is only checked when some action is dispatched or finishes dispatching.
-  /// It's not checked every time action statuses change.
-  ///
-  /// You may also provide a [timeoutMillis], which by default is 10 minutes.
-  /// To disable the timeout, make it -1.
-  /// If you want, you can modify [defaultTimeoutMillis] to change the default timeout.
-  ///
-  /// Examples:
-  ///
-  /// ```ts
-  /// // Dispatches an actions that changes the state, then await for the state change:
-  /// expect(store.state.name, 'John')
-  /// dispatch(ChangeNameAction("Bill"));
-  /// var action = await store.waitCondition((state) => state.name == "Bill");
-  /// expect(action, isA<ChangeNameAction>());
-  /// expect(store.state.name, 'Bill');
-  ///
-  /// // Dispatches actions and wait until no actions are in progress.
-  /// dispatch(BuyStockAction('IBM'));
-  /// dispatch(BuyStockAction('TSLA'));
-  /// await waitAllActions([]);
-  /// expect(state.stocks, ['IBM', 'TSLA']);
-  ///
-  /// // Dispatches two actions in PARALLEL and wait for their TYPES:
-  /// expect(store.state.portfolio, ['TSLA']);
-  /// dispatch(BuyAction('IBM'));
-  /// dispatch(SellAction('TSLA'));
-  /// await store.waitAllActionTypes([BuyAction, SellAction]);
-  /// expect(store.state.portfolio, ['IBM']);
-  ///
-  /// // Dispatches actions in PARALLEL and wait until no actions are in progress.
-  /// dispatch(BuyAction('IBM'));
-  /// dispatch(BuyAction('TSLA'));
-  /// await store.waitAllActions([]);
-  /// expect(store.state.portfolio.containsAll('IBM', 'TSLA'), isFalse);
-  ///
-  /// // Dispatches two actions in PARALLEL and wait for them:
-  /// let action1 = BuyAction('IBM');
-  /// let action2 = SellAction('TSLA');
-  /// dispatch(action1);
-  /// dispatch(action2);
-  /// await store.waitAllActions([action1, action2]);
-  /// expect(store.state.portfolio.contains('IBM'), isTrue);
-  /// expect(store.state.portfolio.contains('TSLA'), isFalse);
-  ///
-  /// // Dispatches two actions in SERIES and wait for them:
-  /// await dispatchAndWait(BuyAction('IBM'));
-  /// await dispatchAndWait(SellAction('TSLA'));
-  /// expect(store.state.portfolio.containsAll('IBM', 'TSLA'), isFalse);
-  ///
-  /// // Wait until some action of a given type is dispatched.
-  /// dispatch(DoALotOfStuffAction());
-  /// var action = store.waitActionType(ChangeNameAction);
-  /// expect(action, isA<ChangeNameAction>());
-  /// expect(action.status.isCompleteOk, isTrue);
-  /// expect(store.state.name, 'Bill');
-  ///
-  /// // Wait until some action of the given types is dispatched.
-  /// dispatch(ProcessStocksAction());
-  /// var action = store.waitAnyActionTypeFinishes([BuyAction, SellAction]);
-  /// expect(store.state.portfolio.contains('IBM'), isTrue);
-  /// ```
-  ///
-  /// See also:
-  /// [waitCondition] - Waits until the state is in a given condition.
-  /// [waitActionCondition] - Waits until the actions in progress meet a given condition.
-  /// [waitAllActions] - Waits until the given actions are NOT in progress, or no actions are in progress.
-  /// [waitActionType] - Waits until an action of a given type is NOT in progress.
-  /// [waitAllActionTypes] - Waits until all actions of the given type are NOT in progress.
-  /// [waitAnyActionTypeFinishes] - Waits until ANY action of the given types finish dispatching.
-  ///
-  /// You should only use this method in tests.
-  @visibleForTesting
-  Future<(Set<ReduxAction<St>>, ReduxAction<St>?)> waitActionCondition(
-    //
-    //
-    /// The condition receives the current actions in progress, and the action that triggered the condition.
-    bool Function(Set<ReduxAction<St>> actions, ReduxAction<St>? triggerAction)
-    condition, {
-    //
-    /// If `completeImmediately` is `false` (the default), this method will throw an error if the
-    /// condition is already true when the method is called. Otherwise, the future will complete
-    /// immediately and throw no error.
-    bool completeImmediately = false,
-    //
-    /// Error message in case the condition was already true when the method was called,
-    /// and `completeImmediately` is false.
-    String completedErrorMessage = "Awaited action condition was already true",
-    //
-    /// The maximum time to wait for the condition to be met. The default is 10 minutes.
-    /// To disable the timeout, make it -1.
-    int? timeoutMillis,
-  }) {
-    //
-    // If the condition is already true when `waitActionCondition` is called.
-    if (condition(actionsInProgress(), null)) {
-      // Complete and return the actions in progress and the trigger action.
-      if (completeImmediately) {
-        return Future.value((actionsInProgress(), null));
-      } else {
-        throw StoreException(
-          completedErrorMessage + ", and the future completed immediately.",
-        );
-      }
-    }
-    //
-    else {
-      var completer = Completer<(Set<ReduxAction<St>>, ReduxAction<St>?)>();
-
-      _actionConditionCompleters[condition] = completer;
-
-      int timeout = timeoutMillis ?? defaultTimeoutMillis;
-      var future = completer.future;
-
-      if (timeout >= 0) {
-        future = completer.future.timeout(
-          Duration(milliseconds: timeout),
-          onTimeout: () {
-            _actionConditionCompleters.remove(condition);
-            throw TimeoutException(null, Duration(milliseconds: timeout));
-          },
-        );
-      }
-
-      return future;
-    }
-  }
-
-  /// Returns a future that completes when ALL given [actions] finish dispatching.
-  ///
-  /// If [completeImmediately] is `false` (the default), this method will throw [StoreException]
-  /// if none of the given actions are in progress when the method is called. Otherwise, the future
-  /// will complete immediately and throw no error.
-  ///
-  /// However, if you don't provide any actions (empty list or `null`), the future will complete
-  /// when ALL current actions in progress finish dispatching. In other words, when no actions are
-  /// currently in progress. In this case, if [completeImmediately] is `false`, the method will
-  /// throw an error if no actions are in progress when the method is called.
-  ///
-  /// Note: Waiting until no actions are in progress should only be done in test, never in
-  /// production, as it's very easy to create a deadlock. However, waiting for specific actions to
-  /// finish is safe in production, as long as you're waiting for actions you just dispatched.
-  ///
-  /// You may also provide a [timeoutMillis], which by default is 10 minutes.
-  /// To disable the timeout, make it -1.
-  /// If you want, you can modify [defaultTimeoutMillis] to change the default timeout.
-  ///
-  /// Examples:
-  ///
-  /// ```ts
-  /// // Dispatches an actions that changes the state, then await for the state change:
-  /// expect(store.state.name, 'John')
-  /// dispatch(ChangeNameAction("Bill"));
-  /// var action = await store.waitCondition((state) => state.name == "Bill");
-  /// expect(action, isA<ChangeNameAction>());
-  /// expect(store.state.name, 'Bill');
-  ///
-  /// // Dispatches actions and wait until no actions are in progress.
-  /// dispatch(BuyStockAction('IBM'));
-  /// dispatch(BuyStockAction('TSLA'));
-  /// await waitAllActions([]);
-  /// expect(state.stocks, ['IBM', 'TSLA']);
-  ///
-  /// // Dispatches two actions in PARALLEL and wait for their TYPES:
-  /// expect(store.state.portfolio, ['TSLA']);
-  /// dispatch(BuyAction('IBM'));
-  /// dispatch(SellAction('TSLA'));
-  /// await store.waitAllActionTypes([BuyAction, SellAction]);
-  /// expect(store.state.portfolio, ['IBM']);
-  ///
-  /// // Dispatches actions in PARALLEL and wait until no actions are in progress.
-  /// dispatch(BuyAction('IBM'));
-  /// dispatch(BuyAction('TSLA'));
-  /// await store.waitAllActions([]);
-  /// expect(store.state.portfolio.containsAll('IBM', 'TSLA'), isFalse);
-  ///
-  /// // Dispatches two actions in PARALLEL and wait for them:
-  /// let action1 = BuyAction('IBM');
-  /// let action2 = SellAction('TSLA');
-  /// dispatch(action1);
-  /// dispatch(action2);
-  /// await store.waitAllActions([action1, action2]);
-  /// expect(store.state.portfolio.contains('IBM'), isTrue);
-  /// expect(store.state.portfolio.contains('TSLA'), isFalse);
-  ///
-  /// // Dispatches two actions in SERIES and wait for them:
-  /// await dispatchAndWait(BuyAction('IBM'));
-  /// await dispatchAndWait(SellAction('TSLA'));
-  /// expect(store.state.portfolio.containsAll('IBM', 'TSLA'), isFalse);
-  ///
-  /// // Wait until some action of a given type is dispatched.
-  /// dispatch(DoALotOfStuffAction());
-  /// var action = store.waitActionType(ChangeNameAction);
-  /// expect(action, isA<ChangeNameAction>());
-  /// expect(action.status.isCompleteOk, isTrue);
-  /// expect(store.state.name, 'Bill');
-  ///
-  /// // Wait until some action of the given types is dispatched.
-  /// dispatch(ProcessStocksAction());
-  /// var action = store.waitAnyActionTypeFinishes([BuyAction, SellAction]);
-  /// expect(store.state.portfolio.contains('IBM'), isTrue);
-  /// ```
-  ///
-  /// See also:
-  /// [waitCondition] - Waits until the state is in a given condition.
-  /// [waitActionCondition] - Waits until the actions in progress meet a given condition.
-  /// [waitAllActions] - Waits until the given actions are NOT in progress, or no actions are in progress.
-  /// [waitActionType] - Waits until an action of a given type is NOT in progress.
-  /// [waitAllActionTypes] - Waits until all actions of the given type are NOT in progress.
-  /// [waitAnyActionTypeFinishes] - Waits until ANY action of the given types finish dispatching.
-  ///
-  Future<void> waitAllActions(
-    List<ReduxAction<St>>? actions, {
-    bool completeImmediately = false,
-    int? timeoutMillis,
-  }) {
-    if (actions == null || actions.isEmpty) {
-      return waitActionCondition(
-        completeImmediately: completeImmediately,
-        completedErrorMessage: "No actions were in progress",
-        timeoutMillis: timeoutMillis,
-        (actions, triggerAction) => actions.isEmpty,
-      );
-    } else {
-      return waitActionCondition(
-        completeImmediately: completeImmediately,
-        completedErrorMessage: "None of the given actions were in progress",
-        timeoutMillis: timeoutMillis,
-        //
-        (actionsInProgress, triggerAction) {
-          for (var action in actions) {
-            if (actionsInProgress.contains(action)) return false;
-          }
-          return true;
-        },
-      );
-    }
-  }
-
-  /// Returns a future that completes when an action of the given type in NOT in progress
-  /// (it's not being dispatched):
-  ///
-  /// - If NO action of the given type is currently in progress when the method is called,
-  ///   and [completeImmediately] is `false` (the default), this method will throw an error.
-  ///
-  /// - If NO action of the given type is currently in progress when the method is called,
-  ///   and [completeImmediately] is `true`, the future completes immediately, returns `null`,
-  ///   and throws no error.
-  ///
-  /// - If an action of the given type is in progress, the future completes when the action
-  ///   finishes, and returns the action. You can use the returned action to check its `status`:
-  ///
-  ///   ```dart
-  ///   var action = await store.waitActionType(MyAction);
-  ///   expect(action.status.originalError, isA<UserException>());
-  ///   ```
-  ///
-  /// You may also provide a [timeoutMillis], which by default is 10 minutes.
-  /// To disable the timeout, make it -1.
-  /// If you want, you can modify [defaultTimeoutMillis] to change the default timeout.
-  ///
-  /// Examples:
-  ///
-  /// ```ts
-  /// // Dispatches an actions that changes the state, then await for the state change:
-  /// expect(store.state.name, 'John')
-  /// dispatch(ChangeNameAction("Bill"));
-  /// var action = await store.waitCondition((state) => state.name == "Bill");
-  /// expect(action, isA<ChangeNameAction>());
-  /// expect(store.state.name, 'Bill');
-  ///
-  /// // Dispatches actions and wait until no actions are in progress.
-  /// dispatch(BuyStockAction('IBM'));
-  /// dispatch(BuyStockAction('TSLA'));
-  /// await waitAllActions([]);
-  /// expect(state.stocks, ['IBM', 'TSLA']);
-  ///
-  /// // Dispatches two actions in PARALLEL and wait for their TYPES:
-  /// expect(store.state.portfolio, ['TSLA']);
-  /// dispatch(BuyAction('IBM'));
-  /// dispatch(SellAction('TSLA'));
-  /// await store.waitAllActionTypes([BuyAction, SellAction]);
-  /// expect(store.state.portfolio, ['IBM']);
-  ///
-  /// // Dispatches actions in PARALLEL and wait until no actions are in progress.
-  /// dispatch(BuyAction('IBM'));
-  /// dispatch(BuyAction('TSLA'));
-  /// await store.waitAllActions([]);
-  /// expect(store.state.portfolio.containsAll('IBM', 'TSLA'), isFalse);
-  ///
-  /// // Dispatches two actions in PARALLEL and wait for them:
-  /// let action1 = BuyAction('IBM');
-  /// let action2 = SellAction('TSLA');
-  /// dispatch(action1);
-  /// dispatch(action2);
-  /// await store.waitAllActions([action1, action2]);
-  /// expect(store.state.portfolio.contains('IBM'), isTrue);
-  /// expect(store.state.portfolio.contains('TSLA'), isFalse);
-  ///
-  /// // Dispatches two actions in SERIES and wait for them:
-  /// await dispatchAndWait(BuyAction('IBM'));
-  /// await dispatchAndWait(SellAction('TSLA'));
-  /// expect(store.state.portfolio.containsAll('IBM', 'TSLA'), isFalse);
-  ///
-  /// // Wait until some action of a given type is dispatched.
-  /// dispatch(DoALotOfStuffAction());
-  /// var action = store.waitActionType(ChangeNameAction);
-  /// expect(action, isA<ChangeNameAction>());
-  /// expect(action.status.isCompleteOk, isTrue);
-  /// expect(store.state.name, 'Bill');
-  ///
-  /// // Wait until some action of the given types is dispatched.
-  /// dispatch(ProcessStocksAction());
-  /// var action = store.waitAnyActionTypeFinishes([BuyAction, SellAction]);
-  /// expect(store.state.portfolio.contains('IBM'), isTrue);
-  /// ```
-  ///
-  /// See also:
-  /// [waitCondition] - Waits until the state is in a given condition.
-  /// [waitActionCondition] - Waits until the actions in progress meet a given condition.
-  /// [waitAllActions] - Waits until the given actions are NOT in progress, or no actions are in progress.
-  /// [waitActionType] - Waits until an action of a given type is NOT in progress.
-  /// [waitAllActionTypes] - Waits until all actions of the given type are NOT in progress.
-  /// [waitAnyActionTypeFinishes] - Waits until ANY action of the given types finish dispatching.
-  ///
-  /// You should only use this method in tests.
-  @visibleForTesting
-  Future<ReduxAction<St>?> waitActionType(
-    Type actionType, {
-    bool completeImmediately = false,
-    int? timeoutMillis,
-  }) async {
-    var (_, triggerAction) = await waitActionCondition(
-      completeImmediately: completeImmediately,
-      completedErrorMessage: "No action of the given type was in progress",
-      timeoutMillis: timeoutMillis,
-      //
-      (actionsInProgress, triggerAction) {
-        return !actionsInProgress.any(
-          (action) => action.runtimeType == actionType,
-        );
-      },
-    );
-
-    return triggerAction;
-  }
-
-  /// Returns a future that completes when ALL actions of the given types are NOT in progress
-  /// (none of them are being dispatched):
-  ///
-  /// - If NO action of the given types is currently in progress when the method is called,
-  ///   and [completeImmediately] is `false` (the default), this method will throw an error.
-  ///
-  /// - If NO action of the given type is currently in progress when the method is called,
-  ///   and [completeImmediately] is `true`, the future completes immediately and throws no error.
-  ///
-  /// - If any action of the given types is in progress, the future completes only when
-  ///   no action of the given types is in progress anymore.
-  ///
-  /// You may also provide a [timeoutMillis], which by default is 10 minutes.
-  /// To disable the timeout, make it -1.
-  /// If you want, you can modify [defaultTimeoutMillis] to change the default timeout.
-  ///
-  /// Examples:
-  ///
-  /// ```ts
-  /// // Dispatches an actions that changes the state, then await for the state change:
-  /// expect(store.state.name, 'John')
-  /// dispatch(ChangeNameAction("Bill"));
-  /// var action = await store.waitCondition((state) => state.name == "Bill");
-  /// expect(action, isA<ChangeNameAction>());
-  /// expect(store.state.name, 'Bill');
-  ///
-  /// // Dispatches actions and wait until no actions are in progress.
-  /// dispatch(BuyStockAction('IBM'));
-  /// dispatch(BuyStockAction('TSLA'));
-  /// await waitAllActions([]);
-  /// expect(state.stocks, ['IBM', 'TSLA']);
-  ///
-  /// // Dispatches two actions in PARALLEL and wait for their TYPES:
-  /// expect(store.state.portfolio, ['TSLA']);
-  /// dispatch(BuyAction('IBM'));
-  /// dispatch(SellAction('TSLA'));
-  /// await store.waitAllActionTypes([BuyAction, SellAction]);
-  /// expect(store.state.portfolio, ['IBM']);
-  ///
-  /// // Dispatches actions in PARALLEL and wait until no actions are in progress.
-  /// dispatch(BuyAction('IBM'));
-  /// dispatch(BuyAction('TSLA'));
-  /// await store.waitAllActions([]);
-  /// expect(store.state.portfolio.containsAll('IBM', 'TSLA'), isFalse);
-  ///
-  /// // Dispatches two actions in PARALLEL and wait for them:
-  /// let action1 = BuyAction('IBM');
-  /// let action2 = SellAction('TSLA');
-  /// dispatch(action1);
-  /// dispatch(action2);
-  /// await store.waitAllActions([action1, action2]);
-  /// expect(store.state.portfolio.contains('IBM'), isTrue);
-  /// expect(store.state.portfolio.contains('TSLA'), isFalse);
-  ///
-  /// // Dispatches two actions in SERIES and wait for them:
-  /// await dispatchAndWait(BuyAction('IBM'));
-  /// await dispatchAndWait(SellAction('TSLA'));
-  /// expect(store.state.portfolio.containsAll('IBM', 'TSLA'), isFalse);
-  ///
-  /// // Wait until some action of a given type is dispatched.
-  /// dispatch(DoALotOfStuffAction());
-  /// var action = store.waitActionType(ChangeNameAction);
-  /// expect(action, isA<ChangeNameAction>());
-  /// expect(action.status.isCompleteOk, isTrue);
-  /// expect(store.state.name, 'Bill');
-  ///
-  /// // Wait until some action of the given types is dispatched.
-  /// dispatch(ProcessStocksAction());
-  /// var action = store.waitAnyActionTypeFinishes([BuyAction, SellAction]);
-  /// expect(store.state.portfolio.contains('IBM'), isTrue);
-  /// ```
-  ///
-  /// See also:
-  /// [waitCondition] - Waits until the state is in a given condition.
-  /// [waitActionCondition] - Waits until the actions in progress meet a given condition.
-  /// [waitAllActions] - Waits until the given actions are NOT in progress, or no actions are in progress.
-  /// [waitActionType] - Waits until an action of a given type is NOT in progress.
-  /// [waitAllActionTypes] - Waits until all actions of the given type are NOT in progress.
-  /// [waitAnyActionTypeFinishes] - Waits until ANY action of the given types finish dispatching.
-  ///
-  /// You should only use this method in tests.
-  @visibleForTesting
-  Future<void> waitAllActionTypes(
-    List<Type> actionTypes, {
-    bool completeImmediately = false,
-    int? timeoutMillis,
-  }) async {
-    if (actionTypes.isEmpty) {
-      await waitActionCondition(
-        completeImmediately: completeImmediately,
-        completedErrorMessage: "No actions are in progress",
-        timeoutMillis: timeoutMillis,
-        (actions, triggerAction) => actions.isEmpty,
-      );
-    } else {
-      await waitActionCondition(
-        completeImmediately: completeImmediately,
-        completedErrorMessage: "No action of the given types was in progress",
-        timeoutMillis: timeoutMillis,
-        //
-        (actionsInProgress, triggerAction) {
-          for (var actionType in actionTypes) {
-            if (actionsInProgress.any(
-              (action) => action.runtimeType == actionType,
-            )) {
-              return false;
-            }
-          }
-          return true;
-        },
-      );
-    }
-  }
-
-  /// Returns a future which will complete when ANY action of the given types FINISHES
-  /// dispatching. IMPORTANT: This method is different from the other similar methods, because
-  /// it does NOT complete immediately if no action of the given types is in progress. Instead,
-  /// it waits until an action of the given types finishes dispatching, even if they
-  /// were not yet in progress when the method was called.
-  ///
-  /// This method returns the action that completed the future, which you can use to check
-  /// its `status`.
-  ///
-  /// It's useful when the actions you are waiting for are not yet dispatched when you call this
-  /// method. For example, suppose action `StartAction` starts a process that takes some time
-  /// to run and then dispatches an action called `MyFinalAction`. You can then write:
-  ///
-  /// ```dart
-  /// dispatch(StartAction());
-  /// var action = await store.waitAnyActionTypeFinishes([MyFinalAction]);
-  /// expect(action.status.originalError, isA<UserException>());
-  /// ```
-  ///
-  /// You may also provide a [timeoutMillis], which by default is 10 minutes.
-  /// To disable the timeout, make it -1.
-  /// If you want, you can modify [defaultTimeoutMillis] to change the default timeout.
-  ///
-  /// Examples:
-  ///
-  /// ```ts
-  /// // Dispatches an actions that changes the state, then await for the state change:
-  /// expect(store.state.name, 'John')
-  /// dispatch(ChangeNameAction("Bill"));
-  /// var action = await store.waitCondition((state) => state.name == "Bill");
-  /// expect(action, isA<ChangeNameAction>());
-  /// expect(store.state.name, 'Bill');
-  ///
-  /// // Dispatches actions and wait until no actions are in progress.
-  /// dispatch(BuyStockAction('IBM'));
-  /// dispatch(BuyStockAction('TSLA'));
-  /// await waitAllActions([]);
-  /// expect(state.stocks, ['IBM', 'TSLA']);
-  ///
-  /// // Dispatches two actions in PARALLEL and wait for their TYPES:
-  /// expect(store.state.portfolio, ['TSLA']);
-  /// dispatch(BuyAction('IBM'));
-  /// dispatch(SellAction('TSLA'));
-  /// await store.waitAllActionTypes([BuyAction, SellAction]);
-  /// expect(store.state.portfolio, ['IBM']);
-  ///
-  /// // Dispatches actions in PARALLEL and wait until no actions are in progress.
-  /// dispatch(BuyAction('IBM'));
-  /// dispatch(BuyAction('TSLA'));
-  /// await store.waitAllActions([]);
-  /// expect(store.state.portfolio.containsAll('IBM', 'TSLA'), isFalse);
-  ///
-  /// // Dispatches two actions in PARALLEL and wait for them:
-  /// let action1 = BuyAction('IBM');
-  /// let action2 = SellAction('TSLA');
-  /// dispatch(action1);
-  /// dispatch(action2);
-  /// await store.waitAllActions([action1, action2]);
-  /// expect(store.state.portfolio.contains('IBM'), isTrue);
-  /// expect(store.state.portfolio.contains('TSLA'), isFalse);
-  ///
-  /// // Dispatches two actions in SERIES and wait for them:
-  /// await dispatchAndWait(BuyAction('IBM'));
-  /// await dispatchAndWait(SellAction('TSLA'));
-  /// expect(store.state.portfolio.containsAll('IBM', 'TSLA'), isFalse);
-  ///
-  /// // Wait until some action of a given type is dispatched.
-  /// dispatch(DoALotOfStuffAction());
-  /// var action = store.waitActionType(ChangeNameAction);
-  /// expect(action, isA<ChangeNameAction>());
-  /// expect(action.status.isCompleteOk, isTrue);
-  /// expect(store.state.name, 'Bill');
-  ///
-  /// // Wait until some action of the given types is dispatched.
-  /// dispatch(ProcessStocksAction());
-  /// var action = store.waitAnyActionTypeFinishes([BuyAction, SellAction]);
-  /// expect(store.state.portfolio.contains('IBM'), isTrue);
-  /// ```
-  ///
-  /// See also:
-  /// [waitCondition] - Waits until the state is in a given condition.
-  /// [waitActionCondition] - Waits until the actions in progress meet a given condition.
-  /// [waitAllActions] - Waits until the given actions are NOT in progress, or no actions are in progress.
-  /// [waitActionType] - Waits until an action of a given type is NOT in progress.
-  /// [waitAllActionTypes] - Waits until all actions of the given type are NOT in progress.
-  /// [waitAnyActionTypeFinishes] - Waits until ANY action of the given types finish dispatching.
-  ///
-  /// You should only use this method in tests.
-  @visibleForTesting
-  Future<ReduxAction<St>> waitAnyActionTypeFinishes(
-    List<Type> actionTypes, {
-    int? timeoutMillis,
-  }) async {
-    var (_, triggerAction) = await waitActionCondition(
-      completedErrorMessage: "Assertion error",
-      timeoutMillis: timeoutMillis,
-      //
-      (actionsInProgress, triggerAction) {
-        //
-        // If the triggerAction is one of the actionTypes,
-        if ((triggerAction != null) &&
-            actionTypes.contains(triggerAction.runtimeType)) {
-          // If the actions in progress do not contain the triggerAction, then the triggerAction has finished.
-          // Otherwise, the triggerAction has just been dispatched, which is not what we want.
-          bool isFinished = !actionsInProgress.contains(triggerAction);
-          return isFinished;
-        }
-        return false;
-      },
-    );
-
-    // Always non-null, because the condition is only met when an action finishes.
-    return triggerAction!;
-  }
 
   /// Adds an error at the end of the error queue.
   void _addError(UserException error) {
@@ -1375,47 +558,13 @@ class Store<St> {
   ///
   /// Method [dispatch] is of type [Dispatch].
   ///
-  /// See also:
-  /// - [dispatchSync] which dispatches sync actions, and throws if the action is async.
-  /// - [dispatchAndWait] which dispatches both sync and async actions, and returns a Future.
-  /// - [dispatchAndWaitAll] which dispatches all given actions, and returns a Future.
-  /// - [dispatchAll] which dispatches all given actions in parallel.
-  /// - [dispatchAndWaitAllActions] which dispatches an action then waits for all actions to finish.
+  /// See also [dispatchAndWait], which returns a Future that completes when
+  /// the action finishes.
   ///
   FutureOr<ActionStatus> dispatch(
     ReduxAction<St> action, {
     bool notify = true,
   }) => _dispatch(action, notify: notify);
-
-  /// Dispatches the action, applying its reducer, and possibly changing the store state.
-  /// However, if the action is ASYNC, it will throw a [StoreException].
-  ///
-  /// If you pass the [notify] parameter as `false`, widgets will not necessarily rebuild because
-  /// of this action, even if it changes the state.
-  ///
-  /// Method [dispatchSync] is of type [DispatchSync]. It returns `ActionStatus`,
-  /// which means you can also get the final status of the action:
-  ///
-  /// ```dart
-  /// var status = store.dispatchSync(MyAction());
-  /// ```
-  ///
-  /// See also:
-  /// - [dispatch] which dispatches both sync and async actions.
-  /// - [dispatchAndWait] which dispatches both sync and async actions, and returns a Future.
-  /// - [dispatchAndWaitAll] which dispatches all given actions, and returns a Future.
-  /// - [dispatchAll] which dispatches all given actions in parallel.
-  /// - [dispatchAndWaitAllActions] which dispatches an action then waits for all actions to finish.
-  ///
-  ActionStatus dispatchSync(ReduxAction<St> action, {bool notify = true}) {
-    if (!action.isSync()) {
-      throw StoreException(
-        "Can't dispatchSync(${action.runtimeType}) because ${action.runtimeType} is async.",
-      );
-    }
-
-    return _dispatch(action, notify: notify) as ActionStatus;
-  }
 
   /// Dispatches the action, applying its reducer, and possibly changing the store state.
   /// The action may be sync or async. In both cases, it returns a [Future] that resolves when
@@ -1440,12 +589,7 @@ class Store<St> {
   /// var status = await store.dispatchAndWait(MyAction());
   /// ```
   ///
-  /// See also:
-  /// - [dispatch] which dispatches both sync and async actions.
-  /// - [dispatchAndWaitAll] which dispatches all given actions, and returns a Future.
-  /// - [dispatchSync] which dispatches sync actions, and throws if the action is async.
-  /// - [dispatchAll] which dispatches all given actions in parallel.
-  /// - [dispatchAndWaitAllActions] which dispatches an action then waits for all actions to finish.
+  /// See also [dispatch], which doesn't wait.
   ///
   Future<ActionStatus> dispatchAndWait(
     ReduxAction<St> action, {
@@ -1457,121 +601,21 @@ class Store<St> {
     return (result is Future<ActionStatus>) ? result : Future.value(result);
   }
 
-  /// The [dispatchAndWaitAllActions] should be used in tests only.
-  ///
-  /// It first dispatches the given [action], applying its reducer, and
-  /// possibly changing the store state. The action may be sync or async.
-  /// In both cases, it returns a [Future] that resolves when the action
-  /// finishes.
-  ///
-  /// Then, it waits until ALL current actions in progress finish dispatching.
-  /// In other words, when no other actions are currently in progress.
-  ///
-  /// This dispatch method is meant to be used in tests, not in production,
-  /// as it's very easy to create a deadlock. However, if you do use it in
-  /// production, you may provide a [timeoutMillis], which by default is 10
-  /// minutes. To disable the timeout, make it -1. This timeout only starts
-  /// counting after the given [action] finished dispatching. Note: If you want,
-  /// you can modify [defaultTimeoutMillis] to change the default timeout.
-  ///
-  /// ```dart
-  /// await store.dispatchAndWaitAllActions(MyAction());
-  /// ```
-  ///
-  Future<ActionStatus> dispatchAndWaitAllActions(
-    ReduxAction<St> action, {
-    bool notify = true,
-    int? timeoutMillis,
-  }) async {
-    var actionStatus = await dispatchAndWait(action, notify: notify);
-    await waitAllActions(
-      [],
-      completeImmediately: true,
-      timeoutMillis: timeoutMillis,
-    );
-    return actionStatus;
-  }
-
-  /// Dispatches all given [actions] in parallel, applying their reducer, and possibly changing
-  /// the store state. It returns the same list of [actions], so that you can instantiate them
-  /// inline, but still get a list of them.
-  ///
-  /// ```dart
-  /// var actions = dispatchAll([BuyAction('IBM'), SellAction('TSLA')]);
-  /// ```
-  ///
-  /// If you pass the [notify] parameter as `false`, widgets will not necessarily rebuild because
-  /// of these actions, even if it changes the state.
-  ///
-  /// See also:
-  /// - [dispatch] which dispatches both sync and async actions.
-  /// - [dispatchAndWait] which dispatches both sync and async actions, and returns a Future.
-  /// - [dispatchAndWaitAll] which dispatches all given actions, and returns a Future.
-  /// - [dispatchSync] which dispatches sync actions, and throws if the action is async.
-  /// - [dispatchAndWaitAllActions] which dispatches an action then waits for all actions to finish.
-  ///
-  List<ReduxAction<St>> dispatchAll(
-    List<ReduxAction<St>> actions, {
-    bool notify = true,
-  }) {
-    for (var action in actions) {
-      dispatch(action, notify: notify);
+  // Used by StoreTesting.dispatchSync. MockStore overrides it.
+  ActionStatus _dispatchSync(ReduxAction<St> action, {required bool notify}) {
+    if (!action.isSync()) {
+      throw StoreException(
+        "Can't dispatchSync(${action.runtimeType}) because "
+        "${action.runtimeType} is async.",
+      );
     }
-    return actions;
-  }
-
-  /// Dispatches all given [actions] in parallel, applying their reducers, and possibly changing
-  /// the store state. The actions may be sync or async. It returns a [Future] that resolves when
-  /// ALL actions finish.
-  ///
-  /// ```dart
-  /// var actions = await store.dispatchAndWaitAll([BuyAction('IBM'), SellAction('TSLA')]);
-  /// ```
-  ///
-  /// Note this is exactly the same as doing:
-  ///
-  /// ```dart
-  /// var action1 = BuyAction('IBM');
-  /// var action2 = SellAction('TSLA');
-  /// dispatch(action1);
-  /// dispatch(action2);
-  /// await store.waitAllActions([action1, action2], completeImmediately = true);
-  /// var actions = [action1, action2];
-  /// ```
-  ///
-  /// If you pass the [notify] parameter as `false`, widgets will not necessarily rebuild because
-  /// of these actions, even if they change the state.
-  ///
-  /// Note: While the state change from the action's reducers will have been applied when the
-  /// Future resolves, other independent processes that the action may have started may still
-  /// be in progress.
-  ///
-  /// See also:
-  /// - [dispatch] which dispatches both sync and async actions.
-  /// - [dispatchAndWait] which dispatches both sync and async actions, and returns a Future.
-  /// - [dispatchSync] which dispatches sync actions, and throws if the action is async.
-  /// - [dispatchAll] which dispatches all given actions in parallel.
-  /// - [dispatchAndWaitAllActions] which dispatches an action then waits for all actions to finish.
-  ///
-  Future<List<ReduxAction<St>>> dispatchAndWaitAll(
-    List<ReduxAction<St>> actions, {
-    bool notify = true,
-  }) async {
-    var futures = <Future<ActionStatus>>[];
-
-    for (var action in actions) {
-      futures.add(dispatchAndWait(action, notify: notify));
-    }
-    await Future.wait(futures);
-
-    return actions;
+    return _dispatch(action, notify: notify) as ActionStatus;
   }
 
   FutureOr<ActionStatus> _dispatch(
     ReduxAction<St> action, {
     required bool notify,
   }) {
-    //
     assert(
       _hasActionSuffix(action),
       'Every action class name must end with "Action". '
@@ -1666,7 +710,6 @@ class Store<St> {
     ReduxAction<St> action, {
     bool notify = true,
   }) {
-    //
     _calculateIsWaitingIsFailed(action);
 
     if (action.isSync()) {
@@ -1677,7 +720,6 @@ class Store<St> {
   }
 
   void _calculateIsWaitingIsFailed(ReduxAction<St> action) {
-    //
     // If the action is fallible (that is to say, we have once called `isFailed` for this action),
     bool fallible =
         _actionsWeCanCheckFailed.isNotEmpty &&
@@ -1796,7 +838,6 @@ class Store<St> {
   /// if (store.isWaiting([BuyAction, SellAction])) { // Show a spinner }
   /// ```
   bool isWaiting(Object actionOrActionTypeOrList) {
-    //
     // 1) If a type was passed:
     if (actionOrActionTypeOrList is Type) {
       _awaitableActions.add(actionOrActionTypeOrList);
@@ -1804,19 +845,16 @@ class Store<St> {
         (action) => action.runtimeType == actionOrActionTypeOrList,
       );
     }
-    //
     // 2) If an action was passed:
     else if (actionOrActionTypeOrList is ReduxAction) {
       _awaitableActions.add(actionOrActionTypeOrList.runtimeType);
       return _actionsInProgress.contains(actionOrActionTypeOrList);
     }
-    //
     // 3) If an iterable was passed:
     // 3.1) For each action or action type in the iterable...
     else if (actionOrActionTypeOrList is Iterable) {
       bool isWaiting = false;
       for (var actionOrType in actionOrActionTypeOrList) {
-        //
         // 3.2) If it's a type.
         if (actionOrType is Type) {
           _awaitableActions.add(actionOrType);
@@ -1828,7 +866,6 @@ class Store<St> {
             );
           }
         }
-        //
         // 3.3) If it's an action.
         else if (actionOrType is ReduxAction) {
           _awaitableActions.add(actionOrType.runtimeType);
@@ -1836,7 +873,6 @@ class Store<St> {
           // 3.3.1) Is waiting if any of the actions in progress is the exact action.
           if (!isWaiting) isWaiting = _actionsInProgress.contains(actionOrType);
         }
-        //
         // 3.4) If it's not an action and not an action type, throw an exception.
         // The exception is thrown after the async gap, so that it doesn't interrupt the processes.
         else {
@@ -1882,13 +918,11 @@ class Store<St> {
   ///
   /// Note: This method uses the EXACT type in [actionOrActionTypeOrList]. Subtypes are not considered.
   UserException? exceptionFor(Object actionOrActionTypeOrList) {
-    //
     // 1) A type or an action.
     if (actionOrActionTypeOrList is Type ||
         actionOrActionTypeOrList is ReduxAction) {
       return _exceptionForOne(actionOrActionTypeOrList);
     }
-    //
     // 2) A list: every item is registered, so widgets rebuild when any of
     // them fails, and the first exception found is returned.
     else if (actionOrActionTypeOrList is Iterable) {
@@ -1944,13 +978,11 @@ class Store<St> {
   ///
   /// Note: This method uses the EXACT type in [actionTypeOrList]. Subtypes are not considered.
   void clearExceptionFor(Object actionTypeOrList) {
-    //
     // 1) If a type was passed:
     if (actionTypeOrList is Type) {
       var result = _failedActions.remove(actionTypeOrList);
       if (result != null) _notify();
     }
-    //
     // 2) If a list was passed:
     else if (actionTypeOrList is Iterable) {
       Object? result;
@@ -1987,7 +1019,6 @@ class Store<St> {
     ReduxAction<St> action, {
     bool notify = true,
   }) {
-    //
     // Creates the "INI" test snapshot.
     if (_hasTestInfoListeners) {
       createTestInfoSnapshot(state!, action, null, null, ini: true);
@@ -2007,9 +1038,7 @@ class Store<St> {
       _applyReducer(action, notify: notify);
       action._status = _ActionStatuses.finishedReduce(action._status);
       if (_shutdown) return action._status;
-    }
-    //
-    catch (error, stackTrace) {
+    } catch (error, stackTrace) {
       originalError = error;
       processedError = _processError(action, error, stackTrace);
 
@@ -2019,14 +1048,11 @@ class Store<St> {
       } else if (identical(processedError, error)) {
         rethrow;
       }
-      //
       // Error was wrapped. Throw.
       else {
         Error.throwWithStackTrace(processedError, stackTrace);
       }
-    }
-    //
-    finally {
+    } finally {
       _finalize(action, originalError, processedError, notify);
     }
 
@@ -2082,9 +1108,7 @@ class Store<St> {
           : _asyncAfterBefore(action, notify);
 
       return (status is Future<ActionStatus>) ? status : Future.value(status);
-    }
-    //
-    catch (error, stackTrace) {
+    } catch (error, stackTrace) {
       return Future.error(error, stackTrace);
     }
   }
@@ -2229,7 +1253,6 @@ class Store<St> {
     ReduxAction<St> action, {
     bool notify = true,
   }) {
-    //
     assert(action.ifWrapReduceOverridden());
 
     if (action.ifWrapReduceOverridden_Sync()) {
@@ -2253,7 +1276,6 @@ class Store<St> {
   }
 
   FutureOr<void> _applyReduce(ReduxAction<St> action, {bool notify = true}) {
-    //
     // Sync reducer, and no `wrapReduce`. The action type was already checked,
     // so this skips creating and checking a reducer tear-off.
     if (_wrapReduce == null && action._shape.reduceIsSync) {
@@ -2326,7 +1348,6 @@ class Store<St> {
         _warnIfCompletedFuture(action);
       });
     }
-    //
     // Invalid reducer (FutureOr is not accepted).
     else {
       throw StoreException(
@@ -2384,7 +1405,6 @@ class Store<St> {
     if (_processPersistence != null) {
       _processPersistence.process(action, newState);
     }
-    if (_processCloudSync != null) _processCloudSync.process(action, newState);
   }
 
   /// The actions that are currently being processed.
@@ -2496,7 +1516,6 @@ class Store<St> {
     else if (errorOrNull != null) {
       try {
         if (_errorObserver.observe(errorOrNull, stackTrace, action, this)) {
-          //
           return errorOrNull;
         }
       } catch (_error) {
@@ -2581,34 +1600,6 @@ class Store<St> {
     return _changeController.close();
   }
 
-  /// Helps testing the `StoreConnector`s methods, such as `onInit`,
-  /// `onDispose` and `onWillChange`.
-  ///
-  /// For example, suppose you have a `StoreConnector` which dispatches
-  /// `SomeAction` on its `onInit`. How could you test that?
-  ///
-  /// ```
-  /// class MyConnector extends StatelessWidget {
-  ///   Widget build(BuildContext context) => StoreConnector<AppState, Vm>(
-  ///         vm: () => _Factory(),
-  ///         onInit: _onInit,
-  ///         builder: (context, vm) { ... }
-  ///   }
-  ///
-  ///   void _onInit(Store<AppState> store) => store.dispatch(SomeAction());
-  /// }
-  ///
-  /// var store = Store(...);
-  /// var connectorTester = store.getConnectorTester(MyConnector());
-  /// connectorTester.runOnInit();
-  /// var action = await store.waitAnyActionTypeFinishes([SomeAction]);
-  /// expect(action.someValue, 123);
-  /// ```
-  ///
-  ConnectorTester<St, Model> getConnectorTester<Model>(
-    StatelessWidget widgetConnector,
-  ) => ConnectorTester<St, Model>(this, widgetConnector);
-
   /// Throws the error after an asynchronous gap.
   void _throws(String errorMsg, Object? error, StackTrace stackTrace) {
     Future(() {
@@ -2677,18 +1668,18 @@ class ActionStatus {
   /// methods have thrown an error. This indicates that the 'reduce' method completed and
   /// returned a result (even if the result was null). The 'after' method also already ran.
   ///
-  /// This can be useful if you need to dispatch a second method only if the first method
+  /// This can be useful if you need to dispatch a second action only if the first one
   /// succeeded:
   ///
-  /// ```ts
-  /// let action = new LoadInfoAction();
+  /// ```dart
+  /// var action = LoadInfoAction();
   /// await dispatchAndWait(action);
-  /// if (action.isCompletedOk) dispatch(new ShowInfoAction());
+  /// if (action.status.isCompletedOk) dispatch(ShowInfoAction());
   /// ```
   ///
   /// Or you can also get the state directly from `dispatchAndWait`:
   ///
-  /// ```ts
+  /// ```dart
   /// var status = await dispatchAndWait(LoadInfoAction());
   /// if (status.isCompletedOk) dispatch(ShowInfoAction());
   /// ```

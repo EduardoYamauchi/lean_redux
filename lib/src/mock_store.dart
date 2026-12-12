@@ -2,13 +2,11 @@
 // Based upon packages redux by Brian Egan, and flutter_redux by Brian Egan and John Ryan.
 // Uses code from package equatable by Felix Angelov.
 
-import 'dart:async';
+part of 'store.dart';
 
-import 'package:lean_redux/lean_redux.dart';
-
-/// Creates a Redux store that lets you mock actions/reducers.
+/// A [Store] for tests that replaces actions of some types with mocks.
 ///
-/// The MockStore lets you define mock actions/reducers for specific actions.
+/// Import it from `package:lean_redux/testing.dart`.
 ///
 class MockStore<St> extends Store<St> {
   MockStore({
@@ -20,7 +18,6 @@ class MockStore<St> extends Store<St> {
     List<ActionObserver<St>>? actionObservers,
     List<StateObserver<St>>? stateObservers,
     Persistor<St>? persistor,
-    Persistor<St>? cloudSync,
     ModelObserver? modelObserver,
     ErrorObserver<St>? errorObserver,
     WrapReduce<St>? wrapReduce,
@@ -38,7 +35,6 @@ class MockStore<St> extends Store<St> {
          actionObservers: actionObservers,
          stateObservers: stateObservers,
          persistor: persistor,
-         cloudSync: cloudSync,
          modelObserver: modelObserver,
          errorObserver: errorObserver,
          wrapReduce: wrapReduce,
@@ -78,18 +74,8 @@ class MockStore<St> extends Store<St> {
     return this;
   }
 
-  /// Dispatches the action, applying its reducer, and possibly changing the store state.
-  /// The action may be sync or async.
-  ///
-  /// ```dart
-  /// store.dispatch(MyAction());
-  /// ```
-  ///
-  /// Method [dispatch] is of type [Dispatch].
-  ///
-  /// See also:
-  /// - [dispatchSync] which dispatches sync actions, and throws if the action is async.
-  /// - [dispatchAndWait] which dispatches both sync and async actions, and returns a Future.
+  /// Dispatches the mock registered for the action's type, if any, or the
+  /// action itself.
   @override
   FutureOr<ActionStatus> dispatch(
     ReduxAction<St> action, {
@@ -102,29 +88,8 @@ class MockStore<St> extends Store<St> {
         : super.dispatch(_action, notify: notify);
   }
 
-  /// Dispatches the action, applying its reducer, and possibly changing the store state.
-  /// The action may be sync or async. In both cases, it returns a [Future] that resolves when
-  /// the action finishes.
-  ///
-  /// ```dart
-  /// await store.dispatchAndWait(DoThisFirstAction());
-  /// store.dispatch(DoThisSecondAction());
-  /// ```
-  ///
-  /// Note: While the state change from the action's reducer will have been applied when the
-  /// Future resolves, other independent processes that the action may have started may still
-  /// be in progress.
-  ///
-  /// Method [dispatchAndWait] is of type [DispatchAndWait]. It returns `Future<ActionStatus>`,
-  /// which means you can also get the final status of the action after you `await` it:
-  ///
-  /// ```dart
-  /// var status = await store.dispatchAndWait(MyAction());
-  /// ```
-  ///
-  /// See also:
-  /// - [dispatch] which dispatches both sync and async actions.
-  /// - [dispatchSync] which dispatches sync actions, and throws if the action is async.
+  /// Like [dispatch], and returns a Future that completes when the action
+  /// (or its mock) finishes.
   @override
   Future<ActionStatus> dispatchAndWait(
     ReduxAction<St> action, {
@@ -137,21 +102,14 @@ class MockStore<St> extends Store<St> {
         : super.dispatchAndWait(_action, notify: notify);
   }
 
-  /// Dispatches the action, applying its reducer, and possibly changing the store state.
-  /// However, if the action is ASYNC, it will throw a [StoreException].
-  ///
-  /// Method [dispatchSync] is of type [DispatchSync].
-  ///
-  /// See also:
-  /// - [dispatch] which dispatches both sync and async actions.
-  /// - [dispatchAndWait] which dispatches both sync and async actions, and returns a Future.
+  // Lets StoreTesting.dispatchSync dispatch the mock too.
   @override
-  ActionStatus dispatchSync(ReduxAction<St> action, {bool notify = true}) {
+  ActionStatus _dispatchSync(ReduxAction<St> action, {required bool notify}) {
     ReduxAction<St>? _action = _getMockedAction(action);
 
     return (_action == null) //
         ? const ActionStatus()
-        : super.dispatchSync(_action, notify: notify);
+        : super._dispatchSync(_action, notify: notify);
   }
 
   ReduxAction<St>? _getMockedAction(ReduxAction<St> action) {
@@ -167,19 +125,16 @@ class MockStore<St> extends Store<St> {
         mock._setAction(action);
         return mock;
       }
-      //
       // 3) A `ReduxAction<St>` instance to dispatch that mocked action instead.
       else if (mock is ReduxAction) {
         return mock as ReduxAction<St>;
       }
-      //
       // 4) `ReduxAction<St> Function(ReduxAction<St>)` to create a mock
       // from the original action.
       else if (mock is ReduxAction<St> Function(ReduxAction<St>)) {
         ReduxAction<St> mockAction = mock(action);
         return mockAction;
       }
-      //
       // 5) `St Function(ReduxAction<St>, St)` or
       // `Future<St> Function(ReduxAction<St>, St)` to modify the state directly.
       else if (mock is St Function(ReduxAction<St>, St)) {
@@ -190,9 +145,7 @@ class MockStore<St> extends Store<St> {
         MockAction<St> mockAction = _GeneralAsyncAction(mock);
         mockAction._setAction(action);
         return mockAction;
-      }
-      //
-      else {
+      } else {
         throw StoreException(
           "Action of type `${action.runtimeType}` "
           "can't be mocked by a mock of type "

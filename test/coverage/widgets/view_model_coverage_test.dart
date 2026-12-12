@@ -265,28 +265,24 @@ void main() {
       expect(store.prop<int>('key'), 42);
     });
 
-    test(
-      'dispatch, dispatchSync and dispatchAndWait dispatch to the store',
-      () async {
-        final store = Store<int>(initialState: 0);
-        final factory = createProbe(store);
+    test('dispatch and dispatchAndWait dispatch to the store', () async {
+      final store = Store<int>(initialState: 0);
+      final factory = createProbe(store);
 
-        factory.dispatch(AddAction(1));
-        expect(store.state, 1);
+      factory.dispatch(AddAction(1));
+      expect(store.state, 1);
 
-        final status = factory.dispatchSync(AddAction(2));
-        expect(status.isCompletedOk, isTrue);
-        expect(store.state, 3);
+      factory.dispatch(AddAction(2));
+      expect(store.state, 3);
 
-        final completer = Completer<void>();
-        final future = factory.dispatchAndWait(AddLaterAction(4, completer));
-        expect(store.state, 3);
+      final completer = Completer<void>();
+      final future = factory.dispatchAndWait(AddLaterAction(4, completer));
+      expect(store.state, 3);
 
-        completer.complete();
-        expect((await future).isCompletedOk, isTrue);
-        expect(store.state, 7);
-      },
-    );
+      completer.complete();
+      expect((await future).isCompletedOk, isTrue);
+      expect(store.state, 7);
+    });
 
     test('isWaiting is true while the async action runs', () async {
       final store = Store<int>(initialState: 0);
@@ -316,79 +312,6 @@ void main() {
 
       expect(factory.isFailed(FailingAction), isFalse);
       expect(factory.exceptionFor(FailingAction), isNull);
-    });
-
-    test('waitCondition completes when the condition is met', () async {
-      final store = Store<int>(initialState: 0);
-      final factory = createProbe(store);
-
-      final future = factory.waitCondition((state) => state == 2);
-      store.dispatch(AddAction(1));
-      store.dispatch(AddAction(1));
-
-      final action = await future;
-      expect(action, isA<AddAction>());
-      expect(store.state, 2);
-    });
-
-    test('waitAllActions throws for an empty list', () {
-      final store = Store<int>(initialState: 0);
-      final factory = createProbe(store);
-
-      expect(
-        () => factory.waitAllActions([]),
-        throwsA(
-          isA<StoreException>().having(
-            (e) => e.msg,
-            'msg',
-            'You have to provide a non-empty list of actions.',
-          ),
-        ),
-      );
-    });
-
-    test('waitAllActions completes when all given actions finish', () async {
-      final store = Store<int>(initialState: 0);
-      final factory = createProbe(store);
-      final completer1 = Completer<void>();
-      final completer2 = Completer<void>();
-      final action1 = AddLaterAction(1, completer1);
-      final action2 = AddLaterAction(10, completer2);
-      var done = false;
-
-      store.dispatch(action1);
-      store.dispatch(action2);
-      final future = factory
-          .waitAllActions([action1, action2])
-          .then((_) => done = true);
-
-      completer1.complete();
-      await Future<void>.delayed(Duration.zero);
-      expect(done, isFalse);
-
-      completer2.complete();
-      await future;
-      expect(done, isTrue);
-      expect(store.state, 11);
-    });
-
-    test('waitAllActions with completeImmediately completes even if no action '
-        'is in progress', () async {
-      final store = Store<int>(initialState: 0);
-      final factory = createProbe(store);
-
-      await factory.waitAllActions([AddAction(1)], completeImmediately: true);
-
-      expect(
-        () => factory.waitAllActions([AddAction(1)]),
-        throwsA(
-          isA<StoreException>().having(
-            (e) => e.msg,
-            'msg',
-            startsWith('None of the given actions were in progress'),
-          ),
-        ),
-      );
     });
   });
 }

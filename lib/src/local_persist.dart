@@ -74,7 +74,6 @@ import 'package:lean_redux/lean_redux.dart';
 /// ```
 ///
 class LocalPersist {
-  //
   /// The default is saving/loading to/from "appDocsDir/db/".
   /// This is not final, so you can change it.
   /// Make it an empty string to remove it.

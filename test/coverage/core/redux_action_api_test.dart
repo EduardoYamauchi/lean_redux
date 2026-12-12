@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
+import 'package:lean_redux/testing.dart';
 
 void main() {
   group('ReduxAction store accessors', () {
@@ -54,17 +55,16 @@ void main() {
     });
   });
 
-  group('ReduxAction dispatch methods', () {
+  group('ReduxAction and StoreTesting dispatch methods', () {
     test('dispatchSync dispatches a sync action and returns its status', () {
       final store = Store<int>(initialState: 0);
-      final action = _AddAction(0)..setStore(store);
 
-      final status = action.dispatchSync(_AddAction(5));
+      final status = store.dispatchSync(_AddAction(5));
 
       expect(store.state, 5);
       expect(status.isCompletedOk, isTrue);
       expect(
-        () => action.dispatchSync(_AsyncAddAction(1)),
+        () => store.dispatchSync(_AsyncAddAction(1)),
         throwsA(
           isA<StoreException>().having(
             (e) => e.msg,
@@ -86,21 +86,19 @@ void main() {
 
     test('dispatchAll dispatches all actions and returns them', () {
       final store = Store<int>(initialState: 0);
-      final action = _AddAction(0)..setStore(store);
       final a1 = _AddAction(1);
       final a2 = _AddAction(2);
 
-      expect(action.dispatchAll([a1, a2]), [a1, a2]);
+      expect(store.dispatchAll([a1, a2]), [a1, a2]);
       expect(store.state, 3);
     });
 
     test('dispatchAndWaitAll waits for all actions', () async {
       final store = Store<int>(initialState: 0);
-      final action = _AddAction(0)..setStore(store);
       final a1 = _AsyncAddAction(1);
       final a2 = _AsyncAddAction(2);
 
-      expect(await action.dispatchAndWaitAll([a1, a2]), [a1, a2]);
+      expect(await store.dispatchAndWaitAll([a1, a2]), [a1, a2]);
       expect(store.state, 3);
       expect(a1.status.isCompletedOk, isTrue);
       expect(a2.status.isCompletedOk, isTrue);
@@ -127,14 +125,13 @@ void main() {
     );
   });
 
-  group('ReduxAction wait helpers', () {
+  group('StoreTesting wait helpers', () {
     test(
       'waitCondition completes when the state meets the condition',
       () async {
         final store = Store<int>(initialState: 0);
-        final action = _AddAction(0)..setStore(store);
 
-        final future = action.waitCondition((state) => state == 2);
+        final future = store.waitCondition((state) => state == 2);
         final changer = _AsyncAddAction(2);
         store.dispatch(changer);
 
@@ -147,57 +144,35 @@ void main() {
       'waitCondition completes immediately if the condition is true',
       () async {
         final store = Store<int>(initialState: 3);
-        final action = _AddAction(0)..setStore(store);
-        expect(await action.waitCondition((state) => state == 3), isNull);
+        expect(await store.waitCondition((state) => state == 3), isNull);
       },
     );
 
-    test('waitAllActions throws if the list of actions is empty', () {
+    test('waitActions completes when all the given actions finish', () async {
       final store = Store<int>(initialState: 0);
-      final action = _AddAction(0)..setStore(store);
+      final a1 = _AsyncAddAction(1, delayMillis: 5);
+      final a2 = _AsyncAddAction(10, delayMillis: 15);
+      store.dispatch(a1);
+      store.dispatch(a2);
 
-      expect(
-        () => action.waitAllActions([]),
-        throwsA(
-          isA<StoreException>().having(
-            (e) => e.msg,
-            'msg',
-            'You have to provide a non-empty list of actions.',
-          ),
-        ),
-      );
+      await store.waitActions(actions: [a1, a2]);
+
+      expect(store.state, 11);
+      expect(a1.status.isCompleted, isTrue);
+      expect(a2.status.isCompleted, isTrue);
     });
 
-    test(
-      'waitAllActions completes when all the given actions finish',
-      () async {
-        final store = Store<int>(initialState: 0);
-        final action = _AddAction(0)..setStore(store);
-        final a1 = _AsyncAddAction(1, delayMillis: 5);
-        final a2 = _AsyncAddAction(10, delayMillis: 15);
-        store.dispatch(a1);
-        store.dispatch(a2);
-
-        await action.waitAllActions([a1, a2]);
-
-        expect(store.state, 11);
-        expect(a1.status.isCompleted, isTrue);
-        expect(a2.status.isCompleted, isTrue);
-      },
-    );
-
-    test('waitAllActions throws if none of the actions is in progress, unless '
+    test('waitActions throws if none of the actions is in progress, unless '
         'completeImmediately is true', () async {
       final store = Store<int>(initialState: 0);
-      final action = _AddAction(0)..setStore(store);
       final finished = _AddAction(1);
       store.dispatch(finished);
 
       expect(
-        () => action.waitAllActions([finished]),
+        () => store.waitActions(actions: [finished]),
         throwsA(isA<StoreException>()),
       );
-      await action.waitAllActions([finished], completeImmediately: true);
+      await store.waitActions(actions: [finished], completeImmediately: true);
     });
   });
 

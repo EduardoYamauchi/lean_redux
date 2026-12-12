@@ -144,7 +144,6 @@ mixin NoDialog<St> on CheckInternet<St> {
 /// * [NoDialog] - To just show a message in your widget, and not open a dialog.
 ///
 mixin AbortWhenNoInternet<St> on ReduxAction<St> {
-  //
   /// If you are running tests, you can override this getter to simulate the
   /// internet connection as on or off:
   ///
@@ -242,7 +241,6 @@ mixin NonReentrant<St> on ReduxAction<St> {
 /// even if the original action was synchronous.
 ///
 mixin Retry<St> on ReduxAction<St> {
-  //
   /// The delay before the first retry attempt.
   Duration get initialDelay => const Duration(milliseconds: 350);
 
@@ -274,9 +272,7 @@ mixin Retry<St> on ReduxAction<St> {
       await microtask;
       newState = reduce();
       if (newState is Future) newState = await newState;
-    }
-    //
-    catch (error) {
+    } catch (error) {
       _attempts++;
       if ((maxRetries >= 0) && (_attempts > maxRetries)) rethrow;
 
@@ -324,116 +320,45 @@ mixin UnlimitedRetries<St> on Retry<St> {
   int get maxRetries => -1;
 }
 
-/// The [OptimisticUpdate] mixin is still EXPERIMENTAL. You can use it,
-/// but test it well.
-/// ---
+/// Shows a new value right away, saves it, and rolls it back if the save
+/// fails. Still EXPERIMENTAL: you can use it, but test it well.
 ///
-/// Let's use a "Todo" app as an example. We want to save a new Todo to a TodoList.
-///
-/// This code saves the Todo, then reloads the TotoList from the cloud:
+/// The action puts [newValue] in the state at once (with an internal action,
+/// so widgets update before the save starts), then calls [saveValue]. If the
+/// save throws and the state still holds [newValue], the old value comes
+/// back. If you implement [reloadValue], the reloaded value goes into the
+/// state at the end. Known issue: when the save fails, the rollback lands
+/// after the reloaded value and replaces it.
 ///
 /// ```dart
-/// class SaveTodoAction extends ReduxAction<AppState> {
-///    final Todo newTodo;
-///    SaveTodoAction(this.newTodo);
+/// class SaveTodoAction extends ReduxAction<AppState>
+///     with OptimisticUpdate<AppState> {
+///   final Todo newTodo;
+///   SaveTodoAction(this.newTodo);
 ///
-///    Future<AppState> reduce() async {
+///   @override
+///   Object? newValue() => state.todoList.add(newTodo);
 ///
-///       try {
-///          // Saves the new Todo to the cloud.
-///          await saveTodo(newTodo);
-///       }
-///       finally {
-///          // Loads the complete TodoList from the cloud.
-///          var reloadedTodoList = await loadTodoList();
-///          return state.copy(todoList: reloadedTodoList);
-///       }
-///    }
+///   @override
+///   Object? getValueFromState(AppState state) => state.todoList;
+///
+///   @override
+///   AppState applyState(Object? value, AppState state) =>
+///       state.copy(todoList: value as TodoList);
+///
+///   @override
+///   Future<void> saveValue(Object? newValue) => api.saveTodo(newTodo);
+///
+///   @override
+///   Future<Object?> reloadValue() => api.loadTodoList();
 /// }
 /// ```
 ///
-/// The problem with the above code is that it make take a second to update the
-/// todoList in the screen, while we save then load, which is not a good user
-/// experience.
-///
-/// The solution is optimistically updating the TodoList before saving the new
-/// Todo to the cloud:
-///
-/// ```dart
-/// class SaveTodoAction extends ReduxAction<AppState> {
-///    final Todo newTodo;
-///    SaveTodoAction(this.newTodo);
-///
-///    Future<AppState> reduce() async {
-///
-///       // Updates the TodoList optimistically.
-///       dispatch(UpdateStateAction((state) => state.copy(todoList: state.todoList.add(newTodo))));
-///
-///       try {
-///          // Saves the new Todo to the cloud.
-///          await saveTodo(newTodo);
-///       }
-///       finally {
-///          // Loads the complete TodoList from the cloud.
-///          var reloadedTodoList = await loadTodoList();
-///          return state.copy(todoList: reloadedTodoList);
-///       }
-///    }
-/// }
-/// ```
-///
-/// That's better. But if the saving fails, the users still have to wait for
-/// the reload until they see the reverted state. We can further improve this:
-///
-/// ```dart
-/// class SaveTodoAction extends ReduxAction<AppState> {
-///    final Todo newTodo;
-///    SaveTodoAction(this.newTodo);
-///
-///    Future<AppState> reduce() async {
-///
-///       // Updates the TodoList optimistically.
-///       var newTodoList = state.todoList.add(newTodo);
-///       dispatch(UpdateStateAction((state) => state.copy(todoList: newTodoList)));
-///
-///       try {
-///          // Saves the new Todo to the cloud.
-///          await saveTodo(newTodo);
-///       }
-///       catch (e) {
-///          // If the state still contains our optimistic update, we rollback.
-///          // If the state now contains something else, we DO NOT rollback.
-///          if (state.todoList == newTodoList) {
-///             return state.copy(todoList: initialState.todoList); // Rollback.
-///          }
-///       }
-///       finally {
-///          // Loads the complete TodoList from the cloud.
-///          var reloadedTodoList = await loadTodoList();
-///          dispatch(UpdateStateAction((state) => state.copy(todoList: reloadedTodoList)));
-///       }
-///    }
-/// }
-/// ```
-///
-/// Now the user sees the rollback immediately after the saving fails.
-///
-/// Note: If you are using a realtime database or Websockets to receive real-time updates from the
-/// server, you may not need the finally block above, as long as the `newTodoList` above can be
-/// told apart from the current `state.todoList`. This can be a problem if the state in question
-/// is a primitive (boolean, number etc) or string.
-///
-/// The [OptimisticUpdate] mixin helps you implement the above code for you, when you
-/// provide the following:
-///
-/// * [newValue]: Is the new value, that you want to see saved and applied to the state.
-/// * [getValueFromState]: Is a function that extract the value from the given state.
-/// * [applyState]: Is a function that applies the given value to the given state.
-/// * [saveValue]: Is a function that saves the value to the cloud.
-/// * [reloadValue]: Is a function that reloads the value from the cloud.
+/// The rollback compares values with `==`. If the value is a primitive (a
+/// bool, number or string), a later change to the same value can't be told
+/// apart from the optimistic one.
 ///
 mixin OptimisticUpdate<St> on ReduxAction<St> {
-  //
   /// You should return here the value that you want to update. For example, if you want to add
   /// a new Todo to the todoList, you should return the new todoList with the new Todo added.
   ///
@@ -447,21 +372,21 @@ mixin OptimisticUpdate<St> on ReduxAction<St> {
   /// Using the given `state`, you should return the `value` from that state.
   ///
   /// ```dart
-  /// Object? getValueFromState(state) => state.todoList.add(newTodo);
+  /// Object? getValueFromState(state) => state.todoList;
   /// ```
   Object? getValueFromState(St state);
 
   /// Using the given `state`, you should apply the given `value` to it, and return the result.
   ///
   /// ```dart
-  /// St applyState(state) => state.copy(todoList: newTodoList);
+  /// AppState applyState(value, state) => state.copy(todoList: value as TodoList);
   /// ```
   St applyState(Object? value, St state);
 
   /// You should save the `value` or other related value in the cloud.
   ///
   /// ```dart
-  /// void saveValue(newTodoList) => saveTodo(todo);
+  /// Future<void> saveValue(newValue) => api.saveTodo(newTodo);
   /// ```
   Future<void> saveValue(Object? newValue) {
     throw UnimplementedError();
@@ -471,7 +396,7 @@ mixin OptimisticUpdate<St> on ReduxAction<St> {
   /// If you want to skip this step, simply don't provide this method.
   ///
   /// ```dart
-  /// Object? reloadValue() => loadTodoList();
+  /// Future<Object?> reloadValue() => api.loadTodoList();
   /// ```
   Future<Object?> reloadValue() {
     throw UnimplementedError();
@@ -481,10 +406,7 @@ mixin OptimisticUpdate<St> on ReduxAction<St> {
   Future<St?> reduce() async {
     // Updates the value optimistically.
     final _newValue = newValue();
-    final action = UpdateStateAction.withReducer(
-      (St state) => applyState(_newValue, state),
-    );
-    dispatch(action);
+    dispatch(_OptimisticValueAction<St>(() => applyState(_newValue, state)));
 
     try {
       // Saves the new value to the cloud.
@@ -499,10 +421,9 @@ mixin OptimisticUpdate<St> on ReduxAction<St> {
     } finally {
       try {
         final Object? reloadedValue = await reloadValue();
-        final action = UpdateStateAction.withReducer(
-          (St state) => applyState(reloadedValue, state),
+        dispatch(
+          _OptimisticValueAction<St>(() => applyState(reloadedValue, state)),
         );
-        dispatch(action);
       } on UnimplementedError catch (_) {
         // If the reload was not implemented, do nothing.
       }
@@ -510,6 +431,17 @@ mixin OptimisticUpdate<St> on ReduxAction<St> {
 
     return null;
   }
+}
+
+/// Puts a value in the state for [OptimisticUpdate].
+class _OptimisticValueAction<St> extends ReduxAction<St> {
+  _OptimisticValueAction(this._newState);
+
+  // Reads the state when the action runs, not when it's created.
+  final St Function() _newState;
+
+  @override
+  St reduce() => _newState();
 }
 
 /// Throttling ensures the action will be dispatched at most once in the
@@ -662,7 +594,6 @@ mixin OptimisticUpdate<St> on ReduxAction<St> {
 /// - It should not be combined with [NonReentrant] or [UnlimitedRetryCheckInternet].
 ///
 mixin Throttle<St> on ReduxAction<St> {
-  //
   int get throttle => 1000; // Milliseconds
 
   bool get removeLockOnError => false;
@@ -699,17 +630,13 @@ mixin Throttle<St> on ReduxAction<St> {
     if (ignoreThrottle) {
       _throttleLockMap[lock] = now;
       return false;
-    }
-    //
-    else {
+    } else {
       var time = _throttleLockMap[lock];
 
       if (time == null) {
         _throttleLockMap[lock] = now;
         return false;
-      }
-      //
-      else {
+      } else {
         // If the throttle time has NOT elapsed since last dispatch, abort.
         if (now.difference(time).inMilliseconds < throttle) {
           return true;
@@ -788,7 +715,6 @@ mixin Throttle<St> on ReduxAction<St> {
 /// - It should not be combined with [Retry] or [UnlimitedRetryCheckInternet].
 ///
 mixin Debounce<St> on ReduxAction<St> {
-  //
   int get debounce => 333; // Milliseconds
 
   /// The default lock for debouncing is the action's [runtimeType],
@@ -812,7 +738,6 @@ mixin Debounce<St> on ReduxAction<St> {
 
   @override
   Future<St?> wrapReduce(Reducer<St> reduce) async {
-    //
     var lock = lockBuilder();
 
     // Increment and update the map with the new run count.
@@ -867,7 +792,6 @@ mixin Debounce<St> on ReduxAction<St> {
 /// - All retried will be printed to the console.
 ///
 mixin UnlimitedRetryCheckInternet<St> on ReduxAction<St> {
-  //
   @override
   bool abortDispatch() => isWaiting(runtimeType);
 
@@ -929,10 +853,7 @@ mixin UnlimitedRetryCheckInternet<St> on ReduxAction<St> {
 
       newState = reduce();
       if (newState is Future) newState = await newState;
-    }
-    //
-    catch (error) {
-      //
+    } catch (error) {
       if (!hasInternet) {
         if (attempts == 0) {
           printRetries('Trying $runtimeType; aborted because of no internet.');
@@ -1005,14 +926,3 @@ mixin UnlimitedRetryCheckInternet<St> on ReduxAction<St> {
   Future<bool> hasInternet() async =>
       internetOnOffSimulation ?? await store.internetChecker();
 }
-
-// TODO:
-/// Caching is the process of storing data in a temporary storage area so that
-/// it can be retrieved quickly. It is used to speed up the process of
-/// accessing data from the database or file system.
-///
-/// By using this mixin, you can cache the result of an action, so that if
-/// the action is dispatched again with the same parameters, during a certain
-/// period of time, it will return the cached result instead of running the
-/// action again.
-//mixin Cache<St> on ReduxAction<St> {}

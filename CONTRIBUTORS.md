@@ -11,10 +11,8 @@ Marcelo's work and that of the people below.
 async_redux was itself based on the original [redux](https://pub.dev/packages/redux) and
 [flutter_redux](https://pub.dev/packages/flutter_redux) by Brian Egan and John Ryan,
 and uses code from
-[equatable](https://pub.dev/packages/equatable) by Felix Angelov. The cache functions come
-from [weak_map](https://pub.dev/packages/weak_map), and `UserException` from
-[async_redux_core](https://pub.dev/packages/async_redux_core), both also by Marcelo
-Glasberg. Their licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[equatable](https://pub.dev/packages/equatable) by Felix Angelov. `UserException` comes from
+[async_redux_core](https://pub.dev/packages/async_redux_core), also by Marcelo Glasberg. Their licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## People
 
@@ -111,7 +109,7 @@ documented by a skipped test in `test/optimistic_update_mixin_test.dart`.
 2. Branch from `dev` and open the pull request against `dev`. `main` only holds what
    shipped as a stable version.
 3. Keep the dependency rule: no new packages. If you need something, write it with the
-   Dart SDK, or vendor it with its license, like `lib/src/vendor/weak_map`.
+   Dart SDK, or vendor it with its license in `lib/src/vendor` and THIRD_PARTY_NOTICES.md.
 4. Add tests. CI fails if line coverage drops below its current floor.
 5. Before opening the pull request, run:
 
@@ -125,3 +123,52 @@ documented by a skipped test in `test/optimistic_update_mixin_test.dart`.
 6. If you change an example in the README, change `test/readme_example_test.dart` too.
 
 All code, comments, docs and commit messages are in English.
+
+## Development
+
+```bash
+flutter pub get
+flutter analyze --fatal-infos --fatal-warnings
+flutter test
+flutter pub deps --json | dart run tool/check_dependencies.dart
+```
+
+CI runs these on Linux, macOS and Windows, on the oldest supported Flutter (3.38.1, with Dart 3.10), on
+3.44 and on the latest stable, plus the web tests in Chrome, the coverage floor and the benchmarks.
+
+Work happens on `dev`, and pull requests go there too. `main` moves only when a stable
+version ships.
+
+To publish a dev version, set `version` in `pubspec.yaml` to the next version with a
+`-dev.N` suffix, add its entry to `CHANGELOG.md`, and tag that commit on `dev`:
+
+```bash
+git tag v3.1.0-dev.1 && git push origin v3.1.0-dev.1
+```
+
+To publish a stable version, drop the suffix on `dev` and write the entry for the whole
+version. Merge `dev` into `main` through a pull request with a merge commit (a squash
+would leave the two branches with different histories). Then tag `main` and bring `dev`
+up to it:
+
+```bash
+git checkout main && git pull && git tag v3.1.0 && git push origin v3.1.0
+git checkout dev && git merge --ff-only main && git push origin dev
+```
+
+The images in `doc/images` are rendered from the HTML in `doc/images/src` with
+`tool/render_images.sh`. The numbers in `benchmark.png` and the README Speed table come
+from `benchmark/tool/run_aot_benchmark.sh`, run on an idle Mac on AC power.
+
+The DevTools extension lives in [`devtools_extension`](devtools_extension). Its build is
+not in git. To try it in a local app, build it into `extension/devtools/build`:
+
+```bash
+bash tool/build_devtools_extension.sh
+```
+
+The [publish workflow](.github/workflows/publish.yml) checks that the tag matches
+`pubspec.yaml` and sits on the right branch (`main` for stable, `dev` for dev), builds
+the extension and publishes to pub.dev, so the provenance covers the extension too. It
+holds no secret: pub.dev trusts a short-lived GitHub token that only this repository can
+get for a version tag.

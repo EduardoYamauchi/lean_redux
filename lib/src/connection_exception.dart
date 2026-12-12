@@ -6,7 +6,6 @@ import 'package:lean_redux/lean_redux.dart';
 /// indicating the host that is having problems.
 ///
 class ConnectionException extends AdvancedUserException {
-  //
   // Usage: `throw ConnectionException.noConnectivity`;
   static const noConnectivity = ConnectionException();
 

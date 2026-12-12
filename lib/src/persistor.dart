@@ -28,8 +28,6 @@ import 'package:lean_redux/lean_redux.dart';
 /// provided initial-state was already persisted. You have to make sure this is the case.
 ///
 abstract class Persistor<St> {
-  //
-
   /// Read the saved state from the persistence. Should return null if the state is not yet
   /// persisted. This method should be called only once, when the app starts, before the store
   /// is created. The state it returns may become the store's initial-state. If some error

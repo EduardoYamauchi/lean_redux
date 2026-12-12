@@ -8,6 +8,7 @@ import 'package:example/state/todo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
+import 'package:lean_redux/testing.dart';
 
 const _milk = Todo(id: 1, title: 'Buy milk');
 const _bread = Todo(id: 2, title: 'Buy bread', done: true);

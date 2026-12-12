@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
+import 'package:lean_redux/testing.dart';
 
 import 'bdd.dart';
 
@@ -62,19 +63,19 @@ void main() {
     expect(store.state.count, 2);
   });
 
-  test('waitAllActions', () async {
+  test('waitActions with a list of actions', () async {
     // Returns a future that completes when no actions are in progress.
     // Since no actions are currently in progress, the future completes immediately.
     // We are ACCEPTING futures completed immediately.
     var store = Store<State>(initialState: State(1));
-    await store.waitAllActions([], completeImmediately: true);
+    await store.waitActions(completeImmediately: true);
 
     // Returns a future that completes when no actions are in progress.
     // Since no actions are currently in progress, the future completes immediately.
     // We are NOT accepting futures completed immediately: should throw a StoreException.
     store = Store<State>(initialState: State(1));
     await expectLater(
-      () => store.waitAllActions([]),
+      () => store.waitActions(),
       throwsA(isA<StoreException>()),
     );
 
@@ -83,21 +84,21 @@ void main() {
     store = Store<State>(initialState: State(1));
     store.dispatchAndWait(DelayedAction(1, delayMillis: 1));
     expect(store.state.count, 1);
-    await store.waitAllActions([]);
+    await store.waitActions();
     expect(store.state.count, 2);
   });
 
-  test('waitActionType', () async {
+  test('waitActions with one type', () async {
     // Returns a future that completes when the actions of the given type is NOT in progress.
     // Since no actions are currently in progress, the future completes immediately.
     var store = Store<State>(initialState: State(1));
-    await store.waitActionType(DelayedAction, completeImmediately: true);
+    await store.waitActions(types: [DelayedAction], completeImmediately: true);
 
     // Again, since no actions are currently in progress, the future completes immediately.
     // The timeout is irrelevant.
     store = Store<State>(initialState: State(1));
-    await store.waitActionType(
-      DelayedAction,
+    await store.waitActions(
+      types: [DelayedAction],
       timeoutMillis: 1,
       completeImmediately: true,
     );
@@ -106,30 +107,30 @@ void main() {
     // But then the action ends.
     store = Store<State>(initialState: State(1));
     store.dispatch(DelayedAction(1, delayMillis: 10));
-    await store.waitActionType(DelayedAction);
+    await store.waitActions(types: [DelayedAction]);
 
     // An actions of the given type is in progress.
     // But the wait will timeout.
     store = Store<State>(initialState: State(1));
     store.dispatch(DelayedAction(1, delayMillis: 1000));
     await expectLater(
-      () => store.waitActionType(DelayedAction, timeoutMillis: 1),
+      () => store.waitActions(types: [DelayedAction], timeoutMillis: 1),
       throwsA(isA<TimeoutException>()),
     );
   });
 
-  test('waitAllActionTypes', () async {
+  test('waitActions with several types', () async {
     // Returns a future that completes when ALL actions of the given type are NOT in progress.
     // Since no actions are currently in progress, the future completes immediately.
     var store = Store<State>(initialState: State(1));
     store.dispatch(DelayedAction(1, delayMillis: 10));
-    store.waitAllActionTypes([DelayedAction, AnotherDelayedAction]);
+    store.waitActions(types: [DelayedAction, AnotherDelayedAction]);
 
     // An actions of the given type is in progress.
     // But then the action ends.
     store = Store<State>(initialState: State(1));
     store.dispatch(DelayedAction(1, delayMillis: 10));
-    store.waitAllActionTypes([DelayedAction, AnotherDelayedAction]);
+    store.waitActions(types: [DelayedAction, AnotherDelayedAction]);
 
     // ---
 
@@ -140,53 +141,60 @@ void main() {
 
     dynamic error;
     try {
-      await store.waitAllActionTypes([
-        DelayedAction,
-        AnotherDelayedAction,
-      ], timeoutMillis: 10);
+      await store.waitActions(
+        types: [DelayedAction, AnotherDelayedAction],
+        timeoutMillis: 10,
+      );
     } catch (_error) {
       error = _error;
     }
     expect(error, isA<TimeoutException>());
   });
 
-  test('waitActionCondition', () async {
-    // Returns a future that completes when the actions of the given type that are in progress
-    // meet the given condition. Since no actions are currently in progress, and we're checking
-    // to see if there are no actions in progress, the future completes immediately.
+  test('waitActions with nothing in progress throws, unless told to '
+      'complete immediately', () async {
     var store = Store<State>(initialState: State(1));
-    await store.waitActionCondition(
-      (actions, triggerAction) => actions.isEmpty,
-      completeImmediately: true,
+    expect(() => store.waitActions(), throwsA(isA<StoreException>()));
+    expect(
+      () => store.waitActions(types: [DelayedAction]),
+      throwsA(isA<StoreException>()),
     );
+    expect(await store.waitActions(completeImmediately: true), isNull);
   });
 
-  test('waitAnyActionTypeFinishes', () async {
-    // Returns a future that completes when ANY action of the given types finish after the
-    // method is called. We start an action before calling the method, then call the method.
-    // As soon as the action finishes, the future completes.
+  test('waitActions completes with the action whose end met the '
+      'condition', () async {
     var store = Store<State>(initialState: State(1));
     store.dispatch(DelayedAction(1, delayMillis: 10));
-    ReduxAction<State> action = await store.waitAnyActionTypeFinishes([
-      DelayedAction,
-    ], timeoutMillis: 2000);
+    ReduxAction<State>? action = await store.waitActions(
+      types: [DelayedAction],
+      timeoutMillis: 2000,
+    );
     expect(action, isA<DelayedAction>());
-    expect(action.status.isCompletedOk, true);
+    expect(action!.status.isCompletedOk, true);
+  });
 
-    // ---
+  test('waitActions with both actions and types waits for both', () async {
+    var store = Store<State>(initialState: State(1));
+    var short = DelayedAction(1, delayMillis: 1);
+    store.dispatch(short);
+    store.dispatch(DelayedAction(2, delayMillis: 30));
+    var action = await store.waitActions(
+      actions: [short],
+      types: [DelayedAction],
+      timeoutMillis: 2000,
+    );
+    expect(action, isNot(same(short)));
+    expect(store.isWaiting(DelayedAction), false);
+  });
 
-    // Returns a future that completes when an action of ANY of the given types finish after
-    // the method is called. We start an action before calling the method, then call the method.
-    // As soon as the action finishes, the future completes.
-    store = Store<State>(initialState: State(1));
-
-    dynamic error;
-    try {
-      await store.waitAnyActionTypeFinishes([DelayedAction], timeoutMillis: 10);
-    } catch (_error) {
-      error = _error;
-    }
-    expect(error, isA<TimeoutException>());
+  test('waitActions fails with a TimeoutException', () async {
+    var store = Store<State>(initialState: State(1));
+    store.dispatch(DelayedAction(1, delayMillis: 60000));
+    await expectLater(
+      store.waitActions(types: [DelayedAction], timeoutMillis: 10),
+      throwsA(isA<TimeoutException>()),
+    );
   });
 
   Bdd(feature)
@@ -197,7 +205,7 @@ void main() {
       .run((_) async {
         final store = Store<State>(initialState: State(1));
 
-        await store.waitAllActions([], completeImmediately: true);
+        await store.waitActions(completeImmediately: true);
         expect(store.state.count, 1);
       });
 
@@ -217,7 +225,7 @@ void main() {
         store.dispatch(DelayedAction(1000, delayMillis: 20));
 
         expect(store.state.count, 1);
-        await store.waitAllActions([]);
+        await store.waitActions();
         expect(store.state.count, 1 + 10 + 100 + 1000);
       });
 
@@ -239,9 +247,12 @@ void main() {
         store.dispatch(AnotherDelayedAction(123, delayMillis: 100));
 
         expect(store.state.count, 1);
-        await store.waitActionType(DelayedAction, timeoutMillis: 30000);
+        await store.waitActions(types: [DelayedAction], timeoutMillis: 30000);
         expect(store.state.count, 1001);
-        await store.waitActionType(AnotherDelayedAction, timeoutMillis: 30000);
+        await store.waitActions(
+          types: [AnotherDelayedAction],
+          timeoutMillis: 30000,
+        );
         expect(store.state.count, 1124);
       });
 
@@ -267,10 +278,10 @@ void main() {
         store.dispatch(DelayedAction(1000, delayMillis: 10));
 
         expect(store.state.count, 1);
-        await store.waitAllActionTypes([
-          DelayedAction,
-          AnotherDelayedAction,
-        ], timeoutMillis: 2000);
+        await store.waitActions(
+          types: [DelayedAction, AnotherDelayedAction],
+          timeoutMillis: 2000,
+        );
         expect(store.state.count, 1 + 10 + 100 + 1000);
       });
 
@@ -299,7 +310,7 @@ void main() {
         store.dispatch(action10);
 
         expect(store.state.count, 1);
-        await store.waitAllActions([action50, action100, action10]);
+        await store.waitActions(actions: [action50, action100, action10]);
         expect(store.state.count, 1 + 10 + 100 + 1000);
       });
 }

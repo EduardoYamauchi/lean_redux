@@ -23,7 +23,6 @@ import 'package:lean_redux/lean_redux.dart';
 ///     final log = Log(output: (message) => myLogger.info(message));
 ///
 class Log<St> implements ActionObserver<St> {
-  //
   /// Receives each formatted message.
   final void Function(String message) output;
 
@@ -85,12 +84,10 @@ class Log<St> implements ActionObserver<St> {
   }
 }
 
-//
-
 /// A function that formats the message that will be logged:
 ///
 ///   final log = Log(formatter: onlyLogActionFormatter);
-///   var store = new Store(initialState: 0, actionObservers:[log], stateObservers: [...]);
+///   var store = Store(initialState: 0, actionObservers: [log], stateObservers: [...]);
 ///
 typedef MessageFormatter<St> =
     String Function(

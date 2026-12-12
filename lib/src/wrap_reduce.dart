@@ -38,19 +38,16 @@ import 'package:lean_redux/lean_redux.dart';
 /// to provide your own implementation if necessary.
 ///
 abstract class WrapReduce<St> {
-  //
   bool ifShouldProcess() => true;
 
   St process({required St oldState, required St newState});
 
   Reducer<St> wrapReduce(Reducer<St> reduce, Store<St> store) {
-    //
     if (!ifShouldProcess()) {
       return reduce;
     } else {
       if (reduce is St? Function()) {
         return () {
-          //
           // The old-state right before calling the sync reducer.
           St oldState = store.state;
 
@@ -65,11 +62,9 @@ abstract class WrapReduce<St> {
           return process(oldState: oldState, newState: newState);
         };
       }
-      //
       // 2) Async reducer.
       else if (reduce is Future<St?> Function()) {
         return () async {
-          //
           // The is the state returned by the reducer.
           St? newState = await reduce();
 

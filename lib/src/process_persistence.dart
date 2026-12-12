@@ -7,7 +7,6 @@ import 'dart:async';
 import 'package:lean_redux/lean_redux.dart';
 
 class ProcessPersistence<St> {
-  //
   ProcessPersistence(this.persistor, this.lastPersistedState)
     : isPersisting = false,
       isANewStateAvailable = false,
@@ -63,10 +62,7 @@ class ProcessPersistence<St> {
     if (isPersisting) {
       isANewStateAvailable = true;
       return false;
-    }
-    //
-    else {
-      //
+    } else {
       var now = DateTime.now().toUtc();
 
       // 2) If throttle period is done (or if action is PersistAction), persist.
@@ -79,11 +75,9 @@ class ProcessPersistence<St> {
         _persist(now, newestState);
         return true;
       }
-      //
       // 3) If throttle period is NOT done, create a timer to persist as soon as it finishes.
       else {
         if (timer == null) {
-          //
           Duration asSoonAsThrottleFinishes =
               throttle - now.difference(lastPersistTime);
 
@@ -114,9 +108,7 @@ class ProcessPersistence<St> {
         lastPersistedState: lastPersistedState,
         newState: newState,
       );
-    }
-    //
-    finally {
+    } finally {
       lastPersistedState = newState;
       isPersisting = false;
 

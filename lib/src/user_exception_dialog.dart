@@ -68,11 +68,9 @@ class UserExceptionDialog<St> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    //
     return StoreConnector<St, _Vm>(
       vm: () => _Factory<St>(),
       builder: (context, vm) {
-        //
         Event<UserException>? errorEvent = //
             (_Factory._errorEvents.isEmpty) //
             ? null
@@ -177,7 +175,6 @@ class _Factory<St> extends VmFactory<St, UserExceptionDialog, _Vm> {
 }
 
 class _Vm extends Vm {
-  //
   final bool rebuild;
 
   _Vm({required this.rebuild});

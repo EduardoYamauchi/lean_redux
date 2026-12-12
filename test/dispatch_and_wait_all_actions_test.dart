@@ -1,6 +1,7 @@
 // File: test/dispatch_and_wait_all_actions_test.dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
+import 'package:lean_redux/testing.dart';
 
 void main() {
   //

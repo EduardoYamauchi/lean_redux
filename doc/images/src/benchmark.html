@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<!-- Source of doc/images/benchmark.png. Render with tool/render_images.sh.
+     Numbers: benchmark/tool/run_aot_benchmark.sh, median of 3 runs, 2026-12-12. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1280px; height: 524px; background: transparent; }
+  body {
+    font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    position: relative; overflow: hidden;
+    width: 1280px; height: 524px; border-radius: 28px;
+    padding: 46px 60px;
+    background:
+      radial-gradient(900px 420px at 100% 0%, rgba(19,185,253,0.18), transparent 60%),
+      radial-gradient(700px 380px at 0% 100%, rgba(1,117,194,0.26), transparent 60%),
+      linear-gradient(135deg, #0A1628 0%, #0C223D 100%);
+    color: #E6EEF7;
+  }
+  .pill {
+    display: inline-block; font-size: 15px; font-weight: 600; letter-spacing: 0.4px;
+    color: #7FD6FF; padding: 6px 14px; border-radius: 999px;
+    background: rgba(19,185,253,0.12); border: 1px solid rgba(19,185,253,0.35);
+  }
+  h2 { font-size: 44px; font-weight: 800; letter-spacing: -1px; margin-top: 16px; }
+  h2 .accent { color: #13B9FD; }
+  .sub { font-size: 21px; color: #A9BBD0; margin-top: 10px; }
+  .row { display: flex; gap: 22px; margin-top: 34px; }
+  .tile {
+    flex: 1; padding: 22px 26px 24px; border-radius: 18px;
+    background: #11294A; border: 1px solid rgba(255,255,255,0.10);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    border-left: 6px solid var(--c);
+  }
+  .tile h3 { font-size: 19px; font-weight: 700; color: var(--c); }
+  .num { font-size: 46px; font-weight: 800; letter-spacing: -1px; margin-top: 6px; }
+  .num small { font-size: 22px; font-weight: 700; color: #A9BBD0; margin-left: 6px; }
+  .bars { margin-top: 14px; display: grid; grid-template-columns: 58px 1fr; row-gap: 8px; align-items: center; }
+  .ver { font: 600 14px "SF Mono", Menlo, monospace; color: #A9BBD0; }
+  .track { position: relative; height: 18px; }
+  .bar { height: 18px; border-radius: 0 4px 4px 0; display: flex; align-items: center; }
+  .bar.old { background: #5B7393; }
+  .bar.new { background: #13B9FD; }
+  .val { position: absolute; top: 0; height: 18px; line-height: 18px; font: 600 14px "SF Mono", Menlo, monospace; color: #E6EEF7; }
+  .frame { font-size: 17px; color: #C3D1E1; margin-top: 14px; }
+  .frame b { color: #E6EEF7; }
+  .foot { position: absolute; left: 60px; right: 60px; bottom: 30px; font-size: 15px; color: #7F93AB; }
+</style>
+</head>
+<body>
+<div class="card">
+  <span class="pill">lean_redux 3.0.0 · release build</span>
+  <h2>One action takes <span class="accent">81 ns</span>.</h2>
+  <p class="sub">A 120 FPS frame lasts 8.3 ms: room for 100,000 sync actions, or 14,000 async ones.</p>
+  <div class="row">
+    <div class="tile" style="--c:#13B9FD">
+      <h3>Sync action</h3>
+      <div class="num">81 ns<small>per dispatch</small></div>
+      <!-- Bar widths: value / 89 ns (the 2.0.0 value) x 78% of the track. -->
+      <div class="bars">
+        <span class="ver">2.0.0</span>
+        <div class="track"><div class="bar old" style="width:78%"></div><span class="val" style="left:calc(78% + 10px)">89 ns</span></div>
+        <span class="ver">3.0.0</span>
+        <div class="track"><div class="bar new" style="width:71%"></div><span class="val" style="left:calc(71% + 10px)">81 ns</span></div>
+      </div>
+      <p class="frame"><b>100,000</b> per frame · <b>12 million</b> per second</p>
+    </div>
+    <div class="tile" style="--c:#F5B83D">
+      <h3>Async action</h3>
+      <div class="num">559 ns<small>per dispatch</small></div>
+      <!-- Bar widths: value / 585 ns (the 2.0.0 value) x 78% of the track. -->
+      <div class="bars">
+        <span class="ver">2.0.0</span>
+        <div class="track"><div class="bar old" style="width:78%"></div><span class="val" style="left:calc(78% + 10px)">585 ns</span></div>
+        <span class="ver">3.0.0</span>
+        <div class="track"><div class="bar new" style="width:74.5%"></div><span class="val" style="left:calc(74.5% + 10px)">559 ns</span></div>
+      </div>
+      <p class="frame"><b>14,000</b> per frame · <b>1.7 million</b> per second</p>
+    </div>
+  </div>
+  <p class="foot">Apple M2 Max, macOS 27.2.1, Flutter 3.44.0, Dart 3.12.0, compiled ahead of time. One listener, median of 7 rounds, 2026-12-12. 2.0.0 measured on 2026-12-08.</p>
+</div>
+</body>
+</html>

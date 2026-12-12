@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart' hide Retry;
 import 'package:lean_redux/lean_redux.dart';
+import 'package:lean_redux/testing.dart';
 
 import 'bdd.dart';
 
