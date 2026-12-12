@@ -1,3 +1,45 @@
+## 3.0.0-dev.1
+
+A smaller API. The test tools move to their own library, and code left from the fork
+is gone.
+
+* `package:lean_redux/testing.dart` is new. Import it in tests, next to
+  `package:lean_redux/lean_redux.dart`. It has `MockStore`, `StoreTester`,
+  `ConnectorTester`, `TestInfo`, `UpdateStateAction`, and a `StoreTesting` extension on
+  `Store` with the methods below. The main library no longer exports any of them.
+* `Store`, `ReduxAction` and `VmFactory` keep `dispatch` and `dispatchAndWait`. The
+  other ways to dispatch and the wait methods are now test tools.
+* The six wait methods became two. `waitCondition` waits for the state, as before.
+  `waitActions` waits until actions stop being in progress: given objects, given
+  types, or all of them. It completes with the action whose end met the condition.
+* `OptimisticUpdate` changes the state with a private action of its own, so DevTools
+  and your observers no longer see an `UpdateStateAction` there.
+* Removed: `CloudSync` and the `cloudSync` parameter of `Store`, with its seven
+  methods. The class was empty and nothing implemented it.
+* Removed: the `cache1state`, `cache2states` and other `cache*` functions, and the
+  vendored weak_map code behind them. They were not documented and the examples didn't
+  use them.
+* The dartdoc lost its empty `//` lines and examples written in other languages. The
+  examples of the new library and of `OptimisticUpdate` now run as tests.
+
+How to update:
+
+| 2.x | 3.0.0 |
+|---|---|
+| `MockStore`, `MockAction`, `StoreTester`, `ConnectorTester`, `TestInfo`, `UpdateStateAction` | The same, from `package:lean_redux/testing.dart` |
+| `store.dispatchSync`, `store.dispatchAll`, `store.dispatchAndWaitAll`, `store.dispatchAndWaitAllActions` | The same, from `package:lean_redux/testing.dart` |
+| `store.waitCondition(...)` | The same, from `package:lean_redux/testing.dart` |
+| `store.waitAllActions([])` | `store.waitActions()` |
+| `store.waitAllActions([a, b])` | `store.waitActions(actions: [a, b])` |
+| `store.waitActionType(MyAction)` | `store.waitActions(types: [MyAction])` |
+| `store.waitAllActionTypes([A, B])` | `store.waitActions(types: [A, B])` |
+| `store.waitAnyActionTypeFinishes([A])` | `store.waitActions(types: [A])` once the action is running, or `waitCondition` on the state it changes |
+| `store.waitActionCondition(...)` | `waitActions` or `waitCondition` |
+| `store.getConnectorTester(...)`, `store.onReduce`, `store.initTestInfoPrinter(...)` | The same, from `package:lean_redux/testing.dart` |
+| `dispatchSync`, `dispatchAll`, `dispatchAndWaitAll`, `waitCondition`, `waitAllActions` inside an action or a `VmFactory` | `dispatch` or `dispatchAndWait`. In tests, call the store |
+| `Store(cloudSync: ...)` and its methods | A `Persistor`, or your own action that syncs |
+| `cache1state` and the other `cache*` functions | Compute the value in the view model factory, or memoize it in your state class |
+
 ## 2.3.0
 
 `UpdateStateAction` dispatches about 3x faster in release builds.
