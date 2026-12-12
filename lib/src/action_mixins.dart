@@ -1005,14 +1005,3 @@ mixin UnlimitedRetryCheckInternet<St> on ReduxAction<St> {
   Future<bool> hasInternet() async =>
       internetOnOffSimulation ?? await store.internetChecker();
 }
-
-// TODO:
-/// Caching is the process of storing data in a temporary storage area so that
-/// it can be retrieved quickly. It is used to speed up the process of
-/// accessing data from the database or file system.
-///
-/// By using this mixin, you can cache the result of an action, so that if
-/// the action is dispatched again with the same parameters, during a certain
-/// period of time, it will return the cached result instead of running the
-/// action again.
-//mixin Cache<St> on ReduxAction<St> {}

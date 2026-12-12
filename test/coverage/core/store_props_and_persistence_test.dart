@@ -186,100 +186,6 @@ void main() {
     });
   });
 
-  group('Store with cloud sync', () {
-    test(
-      'saveInitialStateInCloud saves and remembers the initial state',
-      () async {
-        final cloud = _FakePersistor(throttle: null);
-        final store = Store<int>(initialState: 0, cloudSync: cloud);
-
-        await store.saveInitialStateInCloud(7);
-
-        expect(cloud.calls, ['persistDifference(null -> 7)']);
-        expect(store.getLastPersistedStateFromCloudSync(), 7);
-      },
-    );
-
-    test('readStateFromCloudSync reads and remembers the state', () async {
-      final cloud = _FakePersistor(throttle: null, storedState: 42);
-      final store = Store<int>(initialState: 0, cloudSync: cloud);
-
-      expect(await store.readStateFromCloudSync(), 42);
-      expect(cloud.calls, ['readState']);
-      expect(store.getLastPersistedStateFromCloudSync(), 42);
-    });
-
-    test(
-      'deleteStateFromCloud deletes and forgets the last persisted state',
-      () async {
-        final cloud = _FakePersistor(throttle: null);
-        final store = Store<int>(initialState: 3, cloudSync: cloud);
-        expect(store.getLastPersistedStateFromCloudSync(), 3);
-
-        await store.deleteStateFromCloud();
-
-        expect(cloud.calls, ['deleteState']);
-        expect(store.getLastPersistedStateFromCloudSync(), isNull);
-      },
-    );
-
-    test('pauseCloudSync prevents new persistence processes until '
-        'resumeCloudSync is called', () async {
-      final cloud = _FakePersistor(throttle: null);
-      final store = Store<int>(initialState: 0, cloudSync: cloud);
-
-      store.pauseCloudSync();
-      store.dispatchSync(_IncrementAction());
-      expect(store.state, 1);
-      expect(cloud.calls, isEmpty);
-
-      store.resumeCloudSync();
-      expect(cloud.calls, ['persistDifference(0 -> 1)']);
-
-      await Future<void>.delayed(Duration.zero);
-      expect(store.getLastPersistedStateFromCloudSync(), 1);
-    });
-
-    test('persistAndPauseCloudSync persists immediately (ignoring the '
-        'throttle) and then pauses', () async {
-      final cloud = _FakePersistor(throttle: const Duration(hours: 1));
-      final store = Store<int>(initialState: 0, cloudSync: cloud);
-
-      // The throttle period is not done, so the state is not persisted yet.
-      store.dispatchSync(_IncrementAction());
-      expect(cloud.calls, isEmpty);
-
-      store.persistAndPauseCloudSync();
-      expect(cloud.calls, ['persistDifference(0 -> 1)']);
-      await Future<void>.delayed(Duration.zero);
-      expect(store.getLastPersistedStateFromCloudSync(), 1);
-
-      // Paused: new states are not persisted.
-      store.dispatchSync(_IncrementAction());
-      expect(store.state, 2);
-      expect(cloud.calls, ['persistDifference(0 -> 1)']);
-    });
-
-    test(
-      'cloud sync and local persistence are independent of each other',
-      () async {
-        final local = _FakePersistor(throttle: null);
-        final cloud = _FakePersistor(throttle: null);
-        final store = Store<int>(
-          initialState: 0,
-          persistor: local,
-          cloudSync: cloud,
-        );
-
-        store.pauseCloudSync();
-        store.dispatchSync(_IncrementAction());
-
-        expect(local.calls, ['persistDifference(0 -> 1)']);
-        expect(cloud.calls, isEmpty);
-      },
-    );
-  });
-
   group('Store with local persistence', () {
     test('saveInitialStateInPersistence uses Persistor.saveInitialState, '
         'which by default persists the difference from a null state', () async {
@@ -295,11 +201,8 @@ void main() {
     test('without a persistor, the persistence methods do nothing', () async {
       final store = Store<int>(initialState: 0);
       await store.saveInitialStateInPersistence(1);
-      await store.saveInitialStateInCloud(1);
       expect(await store.readStateFromPersistence(), isNull);
-      expect(await store.readStateFromCloudSync(), isNull);
       expect(store.getLastPersistedStateFromPersistor(), isNull);
-      expect(store.getLastPersistedStateFromCloudSync(), isNull);
     });
   });
 

@@ -1,8 +1,6 @@
 export 'src/action_mixins.dart';
 export 'src/action_observer.dart';
 export 'src/advanced_user_exception.dart';
-export 'src/cache.dart';
-export 'src/cloud_sync.dart';
 export 'src/connection_exception.dart';
 export 'src/error_observer.dart';
 export 'src/event_redux.dart';

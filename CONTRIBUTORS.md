@@ -11,10 +11,8 @@ Marcelo's work and that of the people below.
 async_redux was itself based on the original [redux](https://pub.dev/packages/redux) and
 [flutter_redux](https://pub.dev/packages/flutter_redux) by Brian Egan and John Ryan,
 and uses code from
-[equatable](https://pub.dev/packages/equatable) by Felix Angelov. The cache functions come
-from [weak_map](https://pub.dev/packages/weak_map), and `UserException` from
-[async_redux_core](https://pub.dev/packages/async_redux_core), both also by Marcelo
-Glasberg. Their licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[equatable](https://pub.dev/packages/equatable) by Felix Angelov. `UserException` comes from
+[async_redux_core](https://pub.dev/packages/async_redux_core), also by Marcelo Glasberg. Their licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## People
 
@@ -111,7 +109,7 @@ documented by a skipped test in `test/optimistic_update_mixin_test.dart`.
 2. Branch from `dev` and open the pull request against `dev`. `main` only holds what
    shipped as a stable version.
 3. Keep the dependency rule: no new packages. If you need something, write it with the
-   Dart SDK, or vendor it with its license, like `lib/src/vendor/weak_map`.
+   Dart SDK, or vendor it with its license in `lib/src/vendor` and THIRD_PARTY_NOTICES.md.
 4. Add tests. CI fails if line coverage drops below its current floor.
 5. Before opening the pull request, run:
 
