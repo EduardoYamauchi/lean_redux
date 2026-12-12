@@ -79,7 +79,7 @@ fails**. Turn them on to see the loading, retry and error paths.
 | `UserExceptionDialog` | [`app.dart`](lib/app.dart) |
 | `Persistor` with `LocalJsonPersist` | [`services/app_persistor.dart`](lib/services/app_persistor.dart) |
 | Action tests | [`test/actions_test.dart`](test/actions_test.dart) |
-| Widget tests, `MockStore` | [`test/widgets_test.dart`](test/widgets_test.dart) |
+| Widget tests, `MockStore` from `package:lean_redux/testing.dart` | [`test/widgets_test.dart`](test/widgets_test.dart) |
 
 The server in [`services/todo_api.dart`](lib/services/todo_api.dart) is fake: it keeps the
 tasks in memory and answers after 400 ms. On the web, the app keeps its state in memory

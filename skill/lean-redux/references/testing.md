@@ -1,5 +1,17 @@
 # Testing
 
+The test tools live in `package:lean_redux/testing.dart`. Import it in tests only,
+never in `lib/`:
+
+```dart
+import 'package:lean_redux/lean_redux.dart';
+import 'package:lean_redux/testing.dart';
+```
+
+It adds to the store `waitCondition`, `waitActions`, `dispatchSync`, `dispatchAll`,
+`dispatchAndWaitAll` and `dispatchAndWaitAllActions`, plus `MockStore`, `StoreTester`,
+`ConnectorTester` and `UpdateStateAction`.
+
 ## Actions
 
 No widgets needed. Create a store with fakes in its environment, dispatch, check.
@@ -60,6 +72,20 @@ Pump the real app with a real store and fake services.
   navigate through actions.
 - `Debounce` needs time to pass: `await tester.pump(const Duration(milliseconds: 300));`.
 
+## Actions that dispatch other actions
+
+Wait for what they start, then check the state:
+
+```dart
+store.dispatch(StartAppAction()); // Dispatches LoadTodosAction.
+await store.waitActions(types: [LoadTodosAction]);
+await store.waitCondition((state) => state.todos.isNotEmpty);
+```
+
+`waitActions()` with no arguments waits until no action is in progress, and
+`waitActions(actions: [a, b])` waits for those objects. It throws when nothing it waits
+for is running; pass `completeImmediately: true` when that is fine.
+
 ## MockStore and StoreTester
 
 `MockStore` replaces chosen action types. A `null` mock skips the action:
@@ -73,4 +99,6 @@ final store = MockStore<AppState>(
 ```
 
 `StoreTester` records every dispatch and can wait for a given action type
-(`wait`, `waitUntil`, `waitUntilAll`). Use it for actions that dispatch other actions.
+(`wait`, `waitUntil`, `waitUntilAll`). Use it when the order of dispatches matters.
+`UpdateStateAction(newState)` sets the state in a test without writing an action. Never
+use it in app code.

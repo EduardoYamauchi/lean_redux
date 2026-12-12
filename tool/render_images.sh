@@ -15,3 +15,4 @@ render() {
 
 render header 1280,420
 render state_flow 1280,560
+render benchmark 1280,524

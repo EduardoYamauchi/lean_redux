@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lean_redux/lean_redux.dart';
 import 'package:lean_redux/local_json_persist.dart';
 import 'package:lean_redux/local_persist.dart';
+import 'package:lean_redux/testing.dart';
 
 // ---- Quick start --------------------------------------------------------
 
@@ -301,6 +302,16 @@ void main() {
 
     expect(status.isCompletedFailed, isTrue);
     expect(status.originalError, isA<UserException>());
+  });
+
+  test('Testing: the counter loads a description', () async {
+    fetch = () async => 'Zero';
+    final store = Store<AppState>(initialState: const AppState());
+
+    store.dispatch(LoadDescriptionAction());
+    await store.waitActions(types: [LoadDescriptionAction]);
+
+    expect(store.state.description, 'Zero');
   });
 
   test('Persistence: the store saves through the persistor.', () async {

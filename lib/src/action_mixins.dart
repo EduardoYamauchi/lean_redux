@@ -326,8 +326,9 @@ mixin UnlimitedRetries<St> on Retry<St> {
 /// The action puts [newValue] in the state at once (with an internal action,
 /// so widgets update before the save starts), then calls [saveValue]. If the
 /// save throws and the state still holds [newValue], the old value comes
-/// back. Then, if you implement [reloadValue], the reloaded value goes into
-/// the state.
+/// back. If you implement [reloadValue], the reloaded value goes into the
+/// state at the end. Known issue: when the save fails, the rollback lands
+/// after the reloaded value and replaces it.
 ///
 /// ```dart
 /// class SaveTodoAction extends ReduxAction<AppState>

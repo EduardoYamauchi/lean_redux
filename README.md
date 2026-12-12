@@ -1,6 +1,6 @@
 <p align="center">
   <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/header.png" width="100%"
-       alt="lean_redux. Minimal, secure and tested code. Fast, and free of dependency problems. 1 package added to your app, 99%+ line coverage enforced in CI, 93k actions per 120 FPS frame, 6 platforms, Dart 3.10+.">
+       alt="lean_redux. Minimal, secure and tested code. Fast, and free of dependency problems. 1 package added to your app, 99%+ line coverage enforced in CI, 100k actions per 120 FPS frame, 6 platforms, Dart 3.10+.">
 </p>
 
 <p align="center">
@@ -17,13 +17,13 @@
   <a href="#project-signals"><img src="https://img.shields.io/badge/coverage-99%25%20enforced%20in%20CI-2ea043" alt="coverage: 99% enforced in CI"></a>
   <a href="#project-signals"><img src="https://img.shields.io/badge/provenance-signed%2C%20SLSA-2ea043" alt="provenance: signed, SLSA"></a>
   <a href="#project-signals"><img src="https://img.shields.io/badge/platforms-iOS%20%7C%20Android%20%7C%20Web%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-0175c2" alt="platforms: iOS, Android, Web, macOS, Windows, Linux"></a>
-  <a href="#speed"><img src="https://img.shields.io/badge/release%20build-93k%20actions%20per%20frame-0175c2" alt="release build: 93k actions per frame"></a>
+  <a href="#speed"><img src="https://img.shields.io/badge/release%20build-100k%20actions%20per%20frame-0175c2" alt="release build: 100k actions per frame"></a>
 </p>
 
 <p align="center">
   <a href="https://yamauchi.dev/lean_redux">Website</a> &nbsp;·&nbsp;
   <a href="https://pub.dev/packages/lean_redux">pub.dev</a> &nbsp;·&nbsp;
-  <a href="#benchmarks">Benchmarks</a> &nbsp;·&nbsp;
+  <a href="#speed">Benchmarks</a> &nbsp;·&nbsp;
   <a href="#project-signals">Project signals</a> &nbsp;·&nbsp;
   <a href="https://securityscorecards.dev/viewer/?uri=github.com/EduardoYamauchi/lean_redux">OpenSSF Scorecard</a> &nbsp;·&nbsp;
   <a href="https://github.com/EduardoYamauchi/lean_redux/blob/main/CHANGELOG.md">Changelog</a>
@@ -34,8 +34,12 @@
 lean_redux is Redux for Flutter, with sync and async actions. Your app gets no package
 from it that Flutter doesn't already bring.
 
+- **One way to change the state.** Widgets get data and callbacks from a view model,
+  and only actions change the state, sync or async. Widgets never touch the store, so
+  every screen has the same shape.
 - **One package.** The only dependencies are `flutter` and `meta`, and Flutter already
-  brings `meta`. CI fails if anything else gets in. [Footprint](#dependency-footprint)
+  brings `meta`. Fewer packages means fewer ways in for a supply-chain attack, and CI
+  fails if anything else gets in.
 - **Async built in.** Any action can be `async`. The store knows which actions are
   running and which failed, so your state needs no `isLoading` or `error` fields.
 - **Verified.** 160 of 160 pub points, more than 99% line coverage enforced in CI, and
@@ -77,8 +81,6 @@ Widget build(BuildContext context) {
 }
 ```
 
-The [Quick start](#quick-start) builds a full screen step by step.
-
 There is one way data flows, and one way the state changes:
 
 <p align="center">
@@ -86,38 +88,28 @@ There is one way data flows, and one way the state changes:
        alt="State goes to the view model through a StoreConnector. The view model gives data and callbacks to a dumb widget. On a tap, the widget's callback dispatches an action. The action's reduce returns the new state.">
 </p>
 
-The view model reads the state and hands data and callbacks to a widget that only
-displays them. When the user taps something, the widget calls a callback, the callback
-dispatches an action, and the action changes the state. Only actions change the state,
-sync or async. Widgets never touch the store.
-
-```dart
-class IncrementAction extends ReduxAction<AppState> {
-  @override
-  AppState reduce() => state.copy(counter: state.counter + 1);
-}
-```
-
 ## Install
 
 ```bash
 flutter pub add lean_redux
 ```
 
-Or add it to `pubspec.yaml`:
-
-```yaml
-dependencies:
-  lean_redux: ^2.3.0
-```
-
-Stable versions come from the `main` branch. Dev versions, like `2.3.0-dev.1`, come from
-`dev` and carry what the next stable version will have. pub.dev lists them apart, and an
-app gets one only when its constraint asks for it, as in `lean_redux: ^2.3.0-dev.1`.
-
 ```dart
 import 'package:lean_redux/lean_redux.dart';
 ```
+
+Optionally, turn on the [lean_redux_lints](lean_redux_lints) analyzer plugin. It warns
+about an action name that doesn't end in `Action`, and about a widget that reads the
+store or dispatches through it. It goes in `analysis_options.yaml`, so it never becomes
+a dependency of your app:
+
+```yaml
+plugins:
+  lean_redux_lints: ^0.1.0
+```
+
+Dev versions, like `3.0.0-dev.1`, carry what the next stable version will have. An app
+gets one only when its constraint asks for it.
 
 ## Quick start
 
@@ -266,9 +258,11 @@ The widget rebuilds only when a field listed in `equals` changes. `isWaiting` an
 extra fields in your state. `CounterWidget` knows nothing about Redux, so you can test
 and reuse it with plain values.
 
-[`example`](example) has three apps. The counter is the code above as a whole app,
-with a fake server that fails now and then. The sign-up form validates every field as
-you type and shows what the server answers. Both come with tests.
+## Examples
+
+[`example`](example) has three apps, all with tests. The counter is the Quick start as
+a whole app, with a fake server that fails now and then. The sign-up form validates
+every field as you type and shows what the server answers.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_counter.gif" width="45%"
@@ -278,9 +272,9 @@ you type and shows what the server answers. Both come with tests.
        alt="The sign-up example: tapping Sign up on an empty form shows an error under each field. Filling the fields clears them, the server refuses a taken email, and a new email signs up.">
 </p>
 
-The third is a whole app: a task list with loading and error states, retries,
-optimistic updates, search, navigation, persistence and tests. Its README maps each
-feature to the file that uses it.
+The task list has loading and error states, retries, optimistic updates, search,
+navigation and persistence. On the right, the server fails on purpose: the refresh
+retries, the check mark goes back, and Retry brings the list back.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_tasks.gif" width="45%"
@@ -289,85 +283,6 @@ feature to the file that uses it.
   <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/example_errors.gif" width="45%"
        alt="The example app with a failing server: the refresh retries and then shows an error banner, a check mark goes back, a failed delete opens a dialog, and Retry brings the list back.">
 </p>
-
-On the right, the server fails on purpose. The refresh retries before it shows the
-error, the check mark goes back, the failed delete opens a dialog, and Retry brings the
-list back once the server answers again.
-
-### Analyzer plugin
-
-[lean_redux_lints](lean_redux_lints) is an analyzer plugin with two warnings. One
-catches an action class whose name doesn't end in `Action`, and the other catches a
-widget that reads the store or dispatches through it instead of using a view model.
-Enable it in your `analysis_options.yaml`, not in `pubspec.yaml`, so it never becomes a
-dependency of your app:
-
-```yaml
-plugins:
-  lean_redux_lints: ^0.1.0
-```
-
-Then restart the Dart analysis server. Your editor and `dart analyze` show the
-warnings. It needs Dart 3.10 or newer, and its
-[README](lean_redux_lints/README.md) lists what to know on older Flutter versions.
-
-### VS Code snippets
-
-[`snippets/lean_redux.code-snippets`](snippets/lean_redux.code-snippets) has snippets for
-the parts above. Put it in your project's `.vscode` folder:
-
-```bash
-mkdir -p .vscode
-curl -o .vscode/lean_redux.code-snippets \
-  https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/snippets/lean_redux.code-snippets
-```
-
-| Prefix | Writes |
-|---|---|
-| `lrstate` | An immutable state class with `copy` |
-| `lraction` | A sync action |
-| `lrasync` | An async action |
-| `lrconnector` | A connector with its factory, view model and dumb widget |
-| `lrfactory` | A factory with a loading flag, an error and a callback |
-| `lrvm` | The view model that goes with `lrfactory` |
-
-Action names already end in `Action`, so you type only the first part. A test expands
-every snippet with its default values and the analyzer checks the result, so the
-snippets can't drift from the API.
-
-### Using an AI agent
-
-The package ships an [Agent Skill](https://agentskills.io) in
-[`skill/lean-redux`](skill/lean-redux). It teaches coding agents the rules above, the
-mixins and how to test, so they don't reach for shortcuts that lean_redux leaves out.
-For Claude Code, copy it into your project:
-
-```bash
-mkdir -p .claude/skills
-cp -R ~/.pub-cache/hosted/pub.dev/lean_redux-<version>/skill/lean-redux .claude/skills/
-```
-
-Other agents that read Agent Skills take the same folder.
-
-## Why lean_redux
-
-**One way to change the state.** Widgets get data and callbacks from a view model, and
-only actions change the state. There are no shortcuts that let a widget read the store
-or dispatch on its own, so every screen in your app follows the same shape.
-
-**Your dependency tree stays yours.** The only dependencies are `flutter` and `meta`, and
-`meta` is already pinned by the Flutter SDK. Adding lean_redux adds zero packages to your
-app. Every package you install is code you trust, so fewer packages means fewer ways in
-for a supply-chain attack. CI fails if a dependency ever sneaks in.
-
-**Async is the default case.** Loading data, saving forms and retrying requests are
-plain `async` methods. Waiting and failure states come for free.
-
-**Easy to test.** Create a store, dispatch, check the state. No widgets, no mocks
-required.
-
-**Batteries included, as code you can read.** Debounce, throttle, retries, optimistic
-updates and internet checks ship as mixins in the package itself.
 
 ## Errors
 
@@ -390,31 +305,20 @@ class SaveNameAction extends ReduxAction<AppState> {
 UserExceptionDialog<AppState>(child: const HomePage());
 ```
 
-The dialog is built with Flutter's widgets layer, so lean_redux doesn't need Material
-or Cupertino. It follows the platform and dark mode, not your theme. To show your own
-dialog, pass `onShowUserExceptionDialog`.
-
-To show the error inline instead of in a dialog, throw
-`const UserException('Name is required').noDialog` and pass
+The dialog uses only Flutter's widgets layer and follows the platform and dark mode.
+Pass `onShowUserExceptionDialog` to show your own. To show the error inline instead,
+throw `const UserException('Name is required').noDialog` and pass
 `exceptionFor(SaveNameAction)?.message` from the view model to the widget.
 
-Other errors are thrown as usual. To turn them into a `UserException`, override
-`wrapError` in the action, or pass `globalWrapError` to the store to handle all actions.
+Other errors are thrown as usual. Override `wrapError` in the action, or pass
+`globalWrapError` to the store, to turn them into a `UserException`.
 
-## Action lifecycle
+## Actions and mixins
 
-Besides `reduce`, an action can override:
-
-- `before()` runs first. If it throws, `reduce` doesn't run.
-- `after()` always runs at the end, even when the action fails. Good for cleanup.
-- `abortDispatch()` returns `true` to skip the action entirely.
-- `wrapError(error, stackTrace)` turns an error into another one, or returns `null` to
-  swallow it.
-
+Besides `reduce`, an action can override `before()` (if it throws, `reduce` doesn't
+run), `after()` (always runs, even on failure), `abortDispatch()` and `wrapError`.
 `dispatch` returns right away. `dispatchAndWait` returns a `Future` that completes when
 the action finishes, with an `ActionStatus` saying whether it worked.
-
-## Mixins
 
 Add behavior with `with`:
 
@@ -443,15 +347,12 @@ class SearchAction extends ReduxAction<AppState> with Debounce {
 | `AbortWhenNoInternet` | Skips the action silently when offline. |
 | `UnlimitedRetryCheckInternet` | Keeps retrying until there is internet and the action works. |
 
-The internet mixins ask `store.internetChecker`. The default uses only the Dart SDK
-(network interfaces on mobile and desktop, `navigator.onLine` on the web). Plug in your
-own check if you need one:
-
-```dart
-store.internetChecker = () async => myBackendIsReachable();
-```
+The internet mixins ask `store.internetChecker`, which uses only the Dart SDK. Plug in
+your own with `store.internetChecker = () async => myBackendIsReachable();`.
 
 ## Testing
+
+Create a store, dispatch, check the state:
 
 ```dart
 test('IncrementAction', () async {
@@ -472,21 +373,42 @@ test('SaveNameAction requires a name', () async {
 });
 ```
 
-For actions that call other actions, `StoreTester` records every dispatch, and
-`MockStore` replaces chosen actions with mocks. In tests, set
-`store.forceInternetOnOffSimulation = () => false` to simulate being offline.
+The test tools live in their own library, so they never show up in app code:
 
-## Inspecting the state
+```dart
+import 'package:lean_redux/testing.dart';
 
-Open the Flutter inspector in DevTools and select a widget:
+test('the counter loads a description', () async {
+  final store = Store<AppState>(initialState: const AppState());
 
-- `StoreProvider` shows the current state, the actions running, `dispatchCount`,
-  `reduceCount` and `stateTimestamp`.
-- Each `StoreConnector` is one node in the tree. Its state shows the view model, and for
-  a `Vm`, the fields in `equals`.
+  store.dispatch(LoadDescriptionAction());
+  await store.waitActions(types: [LoadDescriptionAction]);
 
-The state shows as its `toString()`. To expand its fields in the inspector, mix
-`Diagnosticable` into your state class and list the fields in `debugFillProperties`:
+  expect(store.state.description, 'Zero');
+});
+```
+
+It adds `waitCondition` and `waitActions` to the store, plus `MockStore`, which
+replaces chosen actions with mocks, and `StoreTester`, which records every dispatch.
+To simulate being offline, set `store.forceInternetOnOffSimulation = () => false`.
+
+## Debugging
+
+lean_redux adds a **lean_redux** tab to Flutter DevTools. Run your app in debug mode,
+open DevTools, and enable the extension the first time it asks.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/devtools.gif" width="100%"
+       alt="The example app next to the lean_redux DevTools tab: each tap shows up as an action, selecting AddTodoAction opens the state after it with the new task highlighted, and a failed LoadTodosAction shows its error.">
+</p>
+
+The tab lists every action as it happens, with its duration and error, and shows the
+state after each one with the changed fields highlighted. Any state class works, with no
+`toString` or `toJson`. Release builds leave all of it out.
+
+The Flutter inspector shows the state too. Select the `StoreProvider` to see the state,
+the actions running and the counters, or a `StoreConnector` to see its view model. To
+expand the state's fields there, mix in `Diagnosticable`:
 
 ```dart
 class AppState with Diagnosticable {
@@ -500,32 +422,6 @@ class AppState with Diagnosticable {
   }
 }
 ```
-
-The inspector reads these values only when you look, and release builds skip them.
-
-## DevTools
-
-lean_redux adds a **lean_redux** tab to Flutter DevTools. Run your app in debug mode, open
-DevTools, and enable the extension the first time it asks.
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/devtools.gif" width="100%"
-       alt="The example app next to the lean_redux DevTools tab: each tap shows up as an action, selecting AddTodoAction opens the state after it with the new task highlighted, and a failed LoadTodosAction shows its error.">
-</p>
-
-- The action list shows every dispatch as it happens, newest first, with its duration
-  and whether it failed. An error that `wrapError` swallowed gets a warning icon.
-- Select an action to see its error and the state after it, with the fields it changed
-  highlighted and open. Async actions show only what their own reducer changed.
-- **Current state** shows the store as it is now. With more than one store, pick it at
-  the top.
-
-Any state class works. Fields come from the VM service, so the tab does not need a
-`toString`, `Diagnosticable` or `toJson`.
-
-With the tab closed, each dispatch costs the app two static checks. With it open, each
-action sends two small events, and every store keeps its last 200 states so you can open
-any of them. Release builds leave all of it out.
 
 ## Persistence
 
@@ -559,8 +455,7 @@ Future<void> main() async {
 }
 ```
 
-For simple files, `LocalJsonPersist` reads and writes JSON with `dart:io`. Tell it where
-to save once, at startup:
+For simple files, `LocalJsonPersist` reads and writes JSON with `dart:io`:
 
 ```dart
 import 'package:lean_redux/local_json_persist.dart';
@@ -576,6 +471,21 @@ Future<void> main() async {
 }
 ```
 
+## Tooling
+
+- **Analyzer plugin.** [lean_redux_lints](lean_redux_lints) has the two warnings from
+  [Install](#install). It needs Dart 3.10 or newer, and its
+  [README](lean_redux_lints/README.md) lists what to know on older Flutter versions.
+- **VS Code snippets.** Copy
+  [`snippets/lean_redux.code-snippets`](snippets/lean_redux.code-snippets) to your
+  project's `.vscode` folder. `lrstate`, `lraction`, `lrasync`, `lrconnector`,
+  `lrfactory` and `lrvm` write each part of the Quick start. A test compiles every
+  snippet, so they can't drift from the API.
+- **AI agents.** The package ships an [Agent Skill](https://agentskills.io) in
+  [`skill/lean-redux`](skill/lean-redux) with the rules, the mixins and how to test.
+  For Claude Code, copy it with
+  `cp -R ~/.pub-cache/hosted/pub.dev/lean_redux-<version>/skill/lean-redux .claude/skills/`.
+
 ## Project signals
 
 These are facts you can check. Each one links to its evidence.
@@ -583,128 +493,54 @@ These are facts you can check. Each one links to its evidence.
 | Signal | What it means | Evidence |
 |---|---|---|
 | Dependencies | Only `flutter` and `meta`, and the Flutter SDK already brings `meta`. CI fails if anything else reaches your app | [`tool/check_dependencies.dart`](tool/check_dependencies.dart), [`test/pubspec_test.dart`](test/pubspec_test.dart) |
-| One way to change the state | Widgets get data and callbacks from a view model, and only actions change the state. Debug builds reject an action whose name doesn't end with `Action` | [`test/action_suffix_test.dart`](test/action_suffix_test.dart), [`test/readme_example_test.dart`](test/readme_example_test.dart) |
 | Line coverage | More than 99% of `lib/`. CI fails below 99% | [CI coverage job](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
 | Platforms | The tests pass on Linux, macOS and Windows, and the web tests in Chrome. On the oldest supported Flutter (3.38.1, with Dart 3.10), on 3.44, and on the latest stable | [CI test matrix](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
-| Editor snippets | Each VS Code snippet, expanded, compiles and passes the analyzer | [`test/snippets_test.dart`](test/snippets_test.dart) |
-| Analyzer plugin | Each rule has tests for what it reports and what it leaves alone, and CI runs the plugin on the example app | [`lean_redux_lints/test`](lean_redux_lints/test) |
 | README examples | Every snippet in this README compiles and runs as a test | [`test/readme_example_test.dart`](test/readme_example_test.dart), [`test/readme_async_example_test.dart`](test/readme_async_example_test.dart), [`test/readme_inspector_example_test.dart`](test/readme_inspector_example_test.dart) |
-| Static analysis | Zero analyzer issues, with infos treated as errors | [`analysis_options.yaml`](analysis_options.yaml) |
 | pub.dev score | 160 of 160 pub points. CI runs pana, the tool pub.dev uses, on the latest stable Flutter and fails below 160 | [CI pub.dev score job](https://github.com/EduardoYamauchi/lean_redux/actions/workflows/ci.yml) |
-| Supply chain | Every GitHub Action is pinned to a commit hash and kept current by Dependabot. CI installs Flutter from the official repository at a fixed tag, except the pub.dev score job and one test run per platform, which track the latest stable on purpose | [`.github`](.github) |
 | Signed releases | Releases are published from CI with a short-lived token, no stored secret. Each archive on pub.dev, from 2.0.1 on, has a signed SLSA build provenance. Download `https://pub.dev/api/archives/lean_redux-<version>.tar.gz` and run `gh attestation verify lean_redux-<version>.tar.gz --repo EduardoYamauchi/lean_redux` | [`publish.yml`](.github/workflows/publish.yml), [attestations](https://github.com/EduardoYamauchi/lean_redux/attestations) |
 | Repository health | OpenSSF Scorecard runs weekly and on every push | [Scorecard report](https://securityscorecards.dev/viewer/?uri=github.com/EduardoYamauchi/lean_redux) |
 | Vulnerability reports | Report privately, not in a public issue | [SECURITY.md](SECURITY.md) |
-| Benchmarks | Anyone can run them, and CI runs them on every push | [`benchmark/`](benchmark) |
-
-## Benchmarks
-
-### Dependency footprint
-
-Every package in your app is code you trust. lean_redux adds one package to a new
-Flutter app: itself. Its only dependencies are `flutter` and `meta`, and the Flutter SDK
-already brings `meta`. Check it yourself:
-
-```bash
-dart run benchmark/tool/dependency_footprint.dart
-```
 
 ### Speed
 
-**Built for 120 FPS.** A frame at 120 FPS lasts 8.3 ms. In a release build, lean_redux
-runs 93,000 sync actions in that time, or 14,000 async ones that each wait on the event
-loop. A busy screen dispatches a handful of actions per frame, so the store never gets
-in the way of the frame. Your app spends its frames drawing.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EduardoYamauchi/lean_redux/main/doc/images/benchmark.png" width="100%"
+       alt="lean_redux 3.0.0 in a release build on an Apple M2 Max: a sync action takes 81 ns, down from 89 ns in 2.0.0, so 100,000 fit in a 120 FPS frame and 12 million run per second. An async action takes 559 ns, down from 585 ns, so 14,000 fit in a frame and 1.7 million run per second.">
+</p>
+
+A frame at 120 FPS lasts 8.3 ms. In a release build, lean_redux runs 100,000 sync
+actions in that time, or 14,000 async ones that each wait on the event loop. A
+busy screen dispatches a handful per frame.
 
 | Update | Time | Per second | Per 120 FPS frame |
 |---|---|---|---|
-| Sync action | 89 ns | 11,000,000 | 93,000 |
-| Async action | 585 ns | 1,700,000 | 14,000 |
+| Sync action | 81 ns | 12,000,000 | 100,000 |
+| Async action | 559 ns | 1,700,000 | 14,000 |
 
-Each update does more than a bare state change: it records the action's status, so view
-models can ask `isWaiting` and `isFailed` without extra fields in your state, and it runs
-`before`, `after`, error handling and the action observers. One listener is attached,
-and each number is the median of 7 rounds.
+Each update also records the action's status for `isWaiting` and `isFailed`, and runs
+`before`, `after`, error handling and the observers. One listener is attached, and each
+number is the median of 7 rounds. Measured with lean_redux 3.0.0 in a release build, on
+an Apple M2 Max with macOS 27.2.1, Flutter 3.44.0 and Dart 3.12.0, on 2026-12-12. Run
+it yourself on a Mac with Apple silicon with `benchmark/tool/run_aot_benchmark.sh`.
 
 An action class with type parameters of its own, like `LoadAction<T>`, costs about
-290 ns more per dispatch in a release build: reading the `runtimeType` of such an
-instance takes about 180 ns there, against 1 ns for other classes, and lean_redux reads
-it to find how the action is built. Extending a generic class costs nothing extra, so
-`class LoadUserAction extends AppAction` is as fast as the table above.
-`UpdateStateAction` skips that lookup since 2.3.0, and runs in 78 ns. These three numbers
-were measured on the same Mac on 2026-12-11.
+290 ns more per dispatch in a release build, because reading the `runtimeType` of such
+an instance is slow there. Extending a generic class costs nothing extra, so
+`class LoadUserAction extends AppAction` is as fast as the table (measured on
+2026-12-11).
 
-Measured with lean_redux 2.0.0 in a release build (compiled ahead of time), on an Apple
-M2 Max with macOS 27.2.1, Flutter 3.44.0 and Dart 3.12.0, on 2026-12-08. Run it
-yourself on a Mac with Apple silicon:
+### Dependency footprint
 
-```bash
-benchmark/tool/run_aot_benchmark.sh
-```
-
-CI runs the same benchmark on every push with `flutter test`, in JIT mode with asserts
-on, like a debug build. Those numbers are slower than a release build:
-
-```bash
-cd benchmark
-flutter test test/dispatch_benchmark_test.dart
-```
-
-## Development
-
-```bash
-flutter pub get
-flutter analyze --fatal-infos --fatal-warnings
-flutter test
-flutter pub deps --json | dart run tool/check_dependencies.dart
-```
-
-CI runs these on Linux, macOS and Windows, on the oldest supported Flutter (3.38.1, with Dart 3.10), on
-3.44 and on the latest stable, plus the web tests in Chrome, the coverage floor and the benchmarks.
-
-Work happens on `dev`, and pull requests go there too. `main` moves only when a stable
-version ships.
-
-To publish a dev version, set `version` in `pubspec.yaml` to the next version with a
-`-dev.N` suffix, add its entry to `CHANGELOG.md`, and tag that commit on `dev`:
-
-```bash
-git tag v1.3.0-dev.1 && git push origin v1.3.0-dev.1
-```
-
-To publish a stable version, drop the suffix on `dev` and write the entry for the whole
-version. Merge `dev` into `main` through a pull request with a merge commit (a squash
-would leave the two branches with different histories). Then tag `main` and bring `dev`
-up to it:
-
-```bash
-git checkout main && git pull && git tag v1.3.0 && git push origin v1.3.0
-git checkout dev && git merge --ff-only main && git push origin dev
-```
-
-The images in `doc/images` are rendered from the HTML in `doc/images/src` with
-`tool/render_images.sh`.
-
-The DevTools extension lives in [`devtools_extension`](devtools_extension). Its build is
-not in git. To try it in a local app, build it into `extension/devtools/build`:
-
-```bash
-bash tool/build_devtools_extension.sh
-```
-
-The [publish workflow](.github/workflows/publish.yml) checks that the tag matches
-`pubspec.yaml` and sits on the right branch (`main` for stable, `dev` for dev), builds
-the extension and publishes to pub.dev, so the provenance covers the extension too. It
-holds no secret: pub.dev trusts a short-lived GitHub token that only this repository can
-get for a version tag.
+lean_redux adds one package to a new Flutter app: itself. Check it with
+`dart run benchmark/tool/dependency_footprint.dart`.
 
 ## Contributing
 
 Ask questions and share ideas in [GitHub Discussions](https://github.com/EduardoYamauchi/lean_redux/discussions).
 Report bugs in [GitHub issues](https://github.com/EduardoYamauchi/lean_redux/issues).
-Pull requests are welcome. See [CONTRIBUTORS.md](CONTRIBUTORS.md) for how to
-contribute and for the people behind this code. Report security problems as described in
-[SECURITY.md](SECURITY.md).
+Pull requests are welcome: [CONTRIBUTORS.md](CONTRIBUTORS.md) explains how to build,
+test and release, and names the people behind this code. Report security problems as
+described in [SECURITY.md](SECURITY.md).
 
 ## License
 

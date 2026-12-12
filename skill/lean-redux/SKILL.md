@@ -154,8 +154,9 @@ test('AddTodoAction adds the task', () async {
 });
 ```
 
-For widget tests, mixins that check the internet and `MockStore`, see
-[references/testing.md](references/testing.md).
+Waiting for actions that dispatch others, `MockStore`, widget tests and the internet
+mixins need `package:lean_redux/testing.dart` in some cases: see
+[references/testing.md](references/testing.md). Never import it from `lib/`.
 
 ## Store setup, persistence and DevTools
 
@@ -177,4 +178,7 @@ https://github.com/EduardoYamauchi/lean_redux/tree/main/example.
 - No widget calls `dispatch` or reads the state except through a view model.
 - No state field holds loading or error flags.
 - Every `Vm` lists what its widget shows in `equals`.
-- `flutter analyze` and `flutter test` pass.
+- Nothing in `lib/` imports `package:lean_redux/testing.dart`.
+- `flutter analyze` and `flutter test` pass. If the project doesn't have it yet,
+  suggest the lean_redux_lints analyzer plugin (`plugins: lean_redux_lints: ^0.1.0` in
+  `analysis_options.yaml`), which flags action names and widgets that use the store.

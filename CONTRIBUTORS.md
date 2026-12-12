@@ -123,3 +123,52 @@ documented by a skipped test in `test/optimistic_update_mixin_test.dart`.
 6. If you change an example in the README, change `test/readme_example_test.dart` too.
 
 All code, comments, docs and commit messages are in English.
+
+## Development
+
+```bash
+flutter pub get
+flutter analyze --fatal-infos --fatal-warnings
+flutter test
+flutter pub deps --json | dart run tool/check_dependencies.dart
+```
+
+CI runs these on Linux, macOS and Windows, on the oldest supported Flutter (3.38.1, with Dart 3.10), on
+3.44 and on the latest stable, plus the web tests in Chrome, the coverage floor and the benchmarks.
+
+Work happens on `dev`, and pull requests go there too. `main` moves only when a stable
+version ships.
+
+To publish a dev version, set `version` in `pubspec.yaml` to the next version with a
+`-dev.N` suffix, add its entry to `CHANGELOG.md`, and tag that commit on `dev`:
+
+```bash
+git tag v3.1.0-dev.1 && git push origin v3.1.0-dev.1
+```
+
+To publish a stable version, drop the suffix on `dev` and write the entry for the whole
+version. Merge `dev` into `main` through a pull request with a merge commit (a squash
+would leave the two branches with different histories). Then tag `main` and bring `dev`
+up to it:
+
+```bash
+git checkout main && git pull && git tag v3.1.0 && git push origin v3.1.0
+git checkout dev && git merge --ff-only main && git push origin dev
+```
+
+The images in `doc/images` are rendered from the HTML in `doc/images/src` with
+`tool/render_images.sh`. The numbers in `benchmark.png` and the README Speed table come
+from `benchmark/tool/run_aot_benchmark.sh`, run on an idle Mac on AC power.
+
+The DevTools extension lives in [`devtools_extension`](devtools_extension). Its build is
+not in git. To try it in a local app, build it into `extension/devtools/build`:
+
+```bash
+bash tool/build_devtools_extension.sh
+```
+
+The [publish workflow](.github/workflows/publish.yml) checks that the tag matches
+`pubspec.yaml` and sits on the right branch (`main` for stable, `dev` for dev), builds
+the extension and publishes to pub.dev, so the provenance covers the extension too. It
+holds no secret: pub.dev trusts a short-lived GitHub token that only this repository can
+get for a version tag.
