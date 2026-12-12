@@ -15,7 +15,6 @@ typedef StateCondition<St> = bool Function(TestInfo<St> info);
 /// Helps testing the store, actions, and sync/async reducers.
 ///
 class StoreTester<St> {
-  //
   /// The default timeout in seconds is 10 minutes.
   /// This value is not final and can be modified.
   static int defaultTimeout = 60 * 10;
@@ -95,7 +94,6 @@ class StoreTester<St> {
     if (testInfoPrinter != null) {
       _store.initTestInfoPrinter(testInfoPrinter);
     } else if (_store.testInfoPrinter == null) {
-      //
       _store.initTestInfoPrinter(defaultTestInfoPrinter);
     }
 
@@ -577,12 +575,10 @@ class StoreTester<St> {
     while (expectedActionTypesINI.isNotEmpty ||
         expectedActionsEND.isNotEmpty ||
         expectedActionsENDIgnored.isNotEmpty) {
-      //
       testInfo = await _next();
 
       // Action INI must all exist, in order.
       if (testInfo.isINI) {
-        //
         bool wasIgnored =
             ignore.contains(testInfo.type) &&
             (expectedActionTypesINI.isEmpty || //
@@ -592,9 +588,7 @@ class StoreTester<St> {
         if (wasIgnored) {
           expectedActionsENDIgnored.add(testInfo.action);
           ignoredIni.add(testInfo.type); // // For better error messages only.
-        }
-        //
-        else {
+        } else {
           expectedActionsEND.add(testInfo.action);
           obtainedIni.add(testInfo.type); // For better error messages only.
 
@@ -614,7 +608,6 @@ class StoreTester<St> {
           }
         }
       }
-      //
       // Action END must all exist, but the order doesn't matter.
       else {
         bool wasRemoved = expectedActionsEND.remove(testInfo.action);
@@ -688,7 +681,6 @@ class StoreTester<St> {
         testInfo = await _next(timeoutInSeconds: timeoutInSeconds);
 
         while (ignore.contains(testInfo!.type)) {
-          //
           // Saves ignored actions.
           if (ignore.contains(testInfo.type)) {
             if (testInfo.isINI) {

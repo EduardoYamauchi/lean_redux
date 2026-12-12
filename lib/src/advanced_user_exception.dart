@@ -35,8 +35,6 @@ import "package:meta/meta.dart";
 ///
 @immutable
 class AdvancedUserException extends UserException {
-  //
-
   /// Callback to be called after the user views the error, and taps OK in the dialog.
   final VoidCallback? onOk;
 
@@ -193,7 +191,6 @@ class AdvancedUserException extends UserException {
 }
 
 extension UserExceptionAdvancedExtension on UserException {
-  //
   /// The `onOk` callback of the exception, or `null` if it was not defined.
   VoidCallback? get onOk {
     var exception = this;
@@ -252,19 +249,13 @@ extension UserExceptionAdvancedExtension on UserException {
   ///
   @useResult
   UserException addCause(Object? cause) {
-    //
     if (cause == null) {
       return this;
-    }
-    //
-    else if (cause is String) {
+    } else if (cause is String) {
       return addReason(cause);
-    }
-    //
-    else if (cause is UserException) {
+    } else if (cause is UserException) {
       return mergedWith(cause);
     }
-    //
     // Now we're going to set the hard cause.
     else {
       return AdvancedUserException(
@@ -328,9 +319,7 @@ extension UserExceptionAdvancedExtension on UserException {
         errorText: errorText,
         ifOpenDialog: ifOpenDialog,
       );
-    }
-    //
-    else {
+    } else {
       return AdvancedUserException(
         message,
         reason: reason,
@@ -385,7 +374,7 @@ class UserExceptionAction<St> extends ReduxAction<St> {
     /// Some message shown to the user.
     /// Example: `dispatch(UserExceptionAction('Invalid number'))`
     String? message, {
-    //
+
     /// Optionally, instead of [message] we may provide a numeric [code].
     /// This code may have an associated message which is set in the client.
     /// Example: `dispatch(UserExceptionAction('', code: 12))`
@@ -427,7 +416,6 @@ class UserExceptionAction<St> extends ReduxAction<St> {
     /// In the `fromStore` of a [VmFactory], you can get the [errorText] from the failed action:
     /// `String? errorText = exceptionFor(MyAction)?.errorText`.
     final String? errorText,
-    //
   }) : this.from(
          UserException(
                message,

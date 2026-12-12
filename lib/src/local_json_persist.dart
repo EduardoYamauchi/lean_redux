@@ -42,7 +42,6 @@ import 'local_persist.dart';
 /// {42: "123"} // Not valid because a map key must be of type string.
 ///
 class LocalJsonPersist {
-  //
   /// The default is saving/loading to/from "appDocsDir/db/".
   /// This is not final, so you can change it.
   /// Make it an empty string to remove it.
@@ -150,7 +149,6 @@ class LocalJsonPersist {
   /// to make sure that's the case.
   ///
   Future<Object?> loadConverting({required bool isList}) async {
-    //
     File file = _file ?? await this.file();
 
     if (!file.existsSync()) {
@@ -174,7 +172,6 @@ class LocalJsonPersist {
 
   /// Reads a Json-sequence from a '.db' file.
   Future<Object?> _readsFromJsonSequenceDbFile(bool isList) async {
-    //
     /// Prepares to open the '.db' file with the same name and location.
     var jsonSequenceFile = LocalPersist(
       dbName!,
@@ -184,7 +181,6 @@ class LocalJsonPersist {
 
     // If the '.db' (Json-sequence) file exists,
     if (await jsonSequenceFile.exists()) {
-      //
       // Loads the '.db' file into memory.
       List<Object?>? objs = await jsonSequenceFile.load();
 
@@ -199,7 +195,6 @@ class LocalJsonPersist {
 
         return objs;
       }
-      //
       // Not a list.
       else {
         if (objs != null && objs.length > 1) {
@@ -215,9 +210,7 @@ class LocalJsonPersist {
           return obj;
         }
       }
-    }
-    //
-    else {
+    } else {
       return null;
     }
   }

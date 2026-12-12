@@ -144,7 +144,6 @@ mixin NoDialog<St> on CheckInternet<St> {
 /// * [NoDialog] - To just show a message in your widget, and not open a dialog.
 ///
 mixin AbortWhenNoInternet<St> on ReduxAction<St> {
-  //
   /// If you are running tests, you can override this getter to simulate the
   /// internet connection as on or off:
   ///
@@ -242,7 +241,6 @@ mixin NonReentrant<St> on ReduxAction<St> {
 /// even if the original action was synchronous.
 ///
 mixin Retry<St> on ReduxAction<St> {
-  //
   /// The delay before the first retry attempt.
   Duration get initialDelay => const Duration(milliseconds: 350);
 
@@ -274,9 +272,7 @@ mixin Retry<St> on ReduxAction<St> {
       await microtask;
       newState = reduce();
       if (newState is Future) newState = await newState;
-    }
-    //
-    catch (error) {
+    } catch (error) {
       _attempts++;
       if ((maxRetries >= 0) && (_attempts > maxRetries)) rethrow;
 
@@ -362,7 +358,6 @@ mixin UnlimitedRetries<St> on Retry<St> {
 /// apart from the optimistic one.
 ///
 mixin OptimisticUpdate<St> on ReduxAction<St> {
-  //
   /// You should return here the value that you want to update. For example, if you want to add
   /// a new Todo to the todoList, you should return the new todoList with the new Todo added.
   ///
@@ -598,7 +593,6 @@ class _OptimisticValueAction<St> extends ReduxAction<St> {
 /// - It should not be combined with [NonReentrant] or [UnlimitedRetryCheckInternet].
 ///
 mixin Throttle<St> on ReduxAction<St> {
-  //
   int get throttle => 1000; // Milliseconds
 
   bool get removeLockOnError => false;
@@ -635,17 +629,13 @@ mixin Throttle<St> on ReduxAction<St> {
     if (ignoreThrottle) {
       _throttleLockMap[lock] = now;
       return false;
-    }
-    //
-    else {
+    } else {
       var time = _throttleLockMap[lock];
 
       if (time == null) {
         _throttleLockMap[lock] = now;
         return false;
-      }
-      //
-      else {
+      } else {
         // If the throttle time has NOT elapsed since last dispatch, abort.
         if (now.difference(time).inMilliseconds < throttle) {
           return true;
@@ -724,7 +714,6 @@ mixin Throttle<St> on ReduxAction<St> {
 /// - It should not be combined with [Retry] or [UnlimitedRetryCheckInternet].
 ///
 mixin Debounce<St> on ReduxAction<St> {
-  //
   int get debounce => 333; // Milliseconds
 
   /// The default lock for debouncing is the action's [runtimeType],
@@ -748,7 +737,6 @@ mixin Debounce<St> on ReduxAction<St> {
 
   @override
   Future<St?> wrapReduce(Reducer<St> reduce) async {
-    //
     var lock = lockBuilder();
 
     // Increment and update the map with the new run count.
@@ -803,7 +791,6 @@ mixin Debounce<St> on ReduxAction<St> {
 /// - All retried will be printed to the console.
 ///
 mixin UnlimitedRetryCheckInternet<St> on ReduxAction<St> {
-  //
   @override
   bool abortDispatch() => isWaiting(runtimeType);
 
@@ -865,10 +852,7 @@ mixin UnlimitedRetryCheckInternet<St> on ReduxAction<St> {
 
       newState = reduce();
       if (newState is Future) newState = await newState;
-    }
-    //
-    catch (error) {
-      //
+    } catch (error) {
       if (!hasInternet) {
         if (attempts == 0) {
           printRetries('Trying $runtimeType; aborted because of no internet.');

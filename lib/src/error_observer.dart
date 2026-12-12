@@ -18,8 +18,6 @@ import 'package:lean_redux/lean_redux.dart';
 /// as this may have unpredictable results. Also, make sure your errorObserver never throws an
 /// error.
 abstract class ErrorObserver<St> {
-  //
-
   /// The [observe] method of the [ErrorObserver] will be given all errors.
   /// It's called after the action's [ReduxAction.wrapError] and the [GlobalWrapError]
   /// have both been called.

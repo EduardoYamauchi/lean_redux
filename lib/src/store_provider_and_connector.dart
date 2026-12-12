@@ -108,7 +108,6 @@ abstract class StoreConnectorInterface<St, Model> {
 /// the [Model], and set the [distinct] option to true when creating your StoreConnector.
 class StoreConnector<St, Model> extends StatefulWidget
     implements StoreConnectorInterface<St, Model> {
-  //
   /// Build a Widget using the [BuildContext] and [Model]. The [Model]
   /// is created by the [vm] or [converter] functions.
   final ViewModelBuilder<Model> builder;
@@ -247,20 +246,16 @@ class StoreConnector<St, Model> extends StatefulWidget
   /// `var widget = (storeConnector as dynamic).builder(context, viewModel);`
   ///
   Model getLatestModel(Store store) {
-    //
     // The `vm` parameter is recommended.
     if (vm != null) {
       var factory = vm!();
       internalsVmFactoryInject(factory, store.state, store);
       return internalsVmFactoryFromStore(factory) as Model;
     }
-    //
     // The `converter` parameter can be used instead of `vm`.
     else if (converter != null) {
       return converter!(store as Store<St>);
-    }
-    //
-    else {
+    } else {
       throw AssertionError(
         "View-model can't be created. "
         "Please provide the vm or the converter parameter.",
@@ -443,10 +438,7 @@ class _StoreConnectorState<St, Model> extends State<StoreConnector<St, Model>> {
       if (ifStoreHasValidModel) {
         _mostRecentValidState = _store.state;
         return true;
-      }
-      //
-      else {
-        //
+      } else {
         bool ifStreamHasValidModel = widget.shouldUpdateModel!(state);
         if (ifStreamHasValidModel) {
           _mostRecentValidState = state;
@@ -486,7 +478,6 @@ class _StoreConnectorState<St, Model> extends State<StoreConnector<St, Model>> {
   bool _isDistinct(Model? vm) => vm != _latestModel;
 
   void _handleData(Model vm) {
-    //
     if (!_distinct) {
       _observeWithTheModelObserver(
         modelPrevious: _latestModel,
@@ -569,20 +560,16 @@ class _StoreConnectorState<St, Model> extends State<StoreConnector<St, Model>> {
   /// 2) Vm gets `state` and `dispatch`, so it's easier to use.
   ///
   Model getLatestModel(St state) {
-    //
     // The `vm` parameter is recommended.
     if (widget.vm != null) {
       var factory = widget.vm!();
       internalsVmFactoryInject(factory, state, _store);
       return internalsVmFactoryFromStore(factory) as Model;
     }
-    //
     // The `converter` parameter can be used instead of `vm`.
     else if (widget.converter != null) {
       return widget.converter!(_store);
-    }
-    //
-    else {
+    } else {
       throw AssertionError(
         "View-model can't be created. "
         "Please provide vm or converter parameter.",

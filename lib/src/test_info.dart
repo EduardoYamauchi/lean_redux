@@ -35,22 +35,18 @@ class TestInfo<St> {
     if (action is UserExceptionAction) {
       if (action.runtimeType.toString().split('<')[0] ==
           'UserExceptionAction') {
-        //
         return UserExceptionAction;
       }
     } else if (action is WaitAction) {
       if (action.runtimeType.toString().split('<')[0] == 'WaitAction') {
-        //
         return WaitAction;
       }
     } else if (action is NavigateAction) {
       if (action.runtimeType.toString().split('<')[0] == 'NavigateAction') {
-        //
         return NavigateAction;
       }
     } else if (action is PersistAction) {
       if (action.runtimeType.toString().split('<')[0] == 'PersistAction') {
-        //
         return PersistAction;
       }
     }

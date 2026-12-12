@@ -422,25 +422,18 @@ abstract class ReduxAction<St> {
 
   /// Returns null if `reduce` returns an acceptable type, or the error message.
   String? _reducerTypeError() {
-    //
     // Sync reducer is acceptable.
     if (reduce is St? Function()) {
       return null;
     }
-    //
     // Async reducer is acceptable.
     else if (reduce is Future<St?> Function()) {
       return null;
-    }
-    //
-    else if (reduce is Future<St>? Function()) {
+    } else if (reduce is Future<St>? Function()) {
       return Store._reducerTypeErrorMsg + "Do not return `Future<St>?`.";
-    }
-    //
-    else if (reduce is Future<St?>? Function()) {
+    } else if (reduce is Future<St?>? Function()) {
       return Store._reducerTypeErrorMsg + "Do not return `Future<St?>?`.";
     }
-    //
     // Every function is a `FutureOr Function()`, so what is left returns
     // `FutureOr`.
     else {
@@ -497,7 +490,6 @@ class AbortDispatchException implements Exception {
 /// named action instead, so the change shows up with its name in the
 /// DevTools tab and in your observers.
 class UpdateStateAction<St> extends ReduxAction<St> {
-  //
   final St? Function(St) reducerFunction;
 
   /// Replaces the state with [state].

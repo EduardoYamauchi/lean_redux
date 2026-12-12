@@ -386,7 +386,7 @@ class Store<St> {
   /// # Example
   ///
   ///     // Create the Store;
-  ///     final store = new Store<int>(initialState: 0);
+  ///     final store = Store<int>(initialState: 0);
   ///
   ///     // Listen to the Store's onChange stream, and print the latest
   ///     // state to the console whenever the reducer produces a new state.
@@ -616,7 +616,6 @@ class Store<St> {
     ReduxAction<St> action, {
     required bool notify,
   }) {
-    //
     assert(
       _hasActionSuffix(action),
       'Every action class name must end with "Action". '
@@ -711,7 +710,6 @@ class Store<St> {
     ReduxAction<St> action, {
     bool notify = true,
   }) {
-    //
     _calculateIsWaitingIsFailed(action);
 
     if (action.isSync()) {
@@ -722,7 +720,6 @@ class Store<St> {
   }
 
   void _calculateIsWaitingIsFailed(ReduxAction<St> action) {
-    //
     // If the action is fallible (that is to say, we have once called `isFailed` for this action),
     bool fallible =
         _actionsWeCanCheckFailed.isNotEmpty &&
@@ -841,7 +838,6 @@ class Store<St> {
   /// if (store.isWaiting([BuyAction, SellAction])) { // Show a spinner }
   /// ```
   bool isWaiting(Object actionOrActionTypeOrList) {
-    //
     // 1) If a type was passed:
     if (actionOrActionTypeOrList is Type) {
       _awaitableActions.add(actionOrActionTypeOrList);
@@ -849,19 +845,16 @@ class Store<St> {
         (action) => action.runtimeType == actionOrActionTypeOrList,
       );
     }
-    //
     // 2) If an action was passed:
     else if (actionOrActionTypeOrList is ReduxAction) {
       _awaitableActions.add(actionOrActionTypeOrList.runtimeType);
       return _actionsInProgress.contains(actionOrActionTypeOrList);
     }
-    //
     // 3) If an iterable was passed:
     // 3.1) For each action or action type in the iterable...
     else if (actionOrActionTypeOrList is Iterable) {
       bool isWaiting = false;
       for (var actionOrType in actionOrActionTypeOrList) {
-        //
         // 3.2) If it's a type.
         if (actionOrType is Type) {
           _awaitableActions.add(actionOrType);
@@ -873,7 +866,6 @@ class Store<St> {
             );
           }
         }
-        //
         // 3.3) If it's an action.
         else if (actionOrType is ReduxAction) {
           _awaitableActions.add(actionOrType.runtimeType);
@@ -881,7 +873,6 @@ class Store<St> {
           // 3.3.1) Is waiting if any of the actions in progress is the exact action.
           if (!isWaiting) isWaiting = _actionsInProgress.contains(actionOrType);
         }
-        //
         // 3.4) If it's not an action and not an action type, throw an exception.
         // The exception is thrown after the async gap, so that it doesn't interrupt the processes.
         else {
@@ -927,13 +918,11 @@ class Store<St> {
   ///
   /// Note: This method uses the EXACT type in [actionOrActionTypeOrList]. Subtypes are not considered.
   UserException? exceptionFor(Object actionOrActionTypeOrList) {
-    //
     // 1) A type or an action.
     if (actionOrActionTypeOrList is Type ||
         actionOrActionTypeOrList is ReduxAction) {
       return _exceptionForOne(actionOrActionTypeOrList);
     }
-    //
     // 2) A list: every item is registered, so widgets rebuild when any of
     // them fails, and the first exception found is returned.
     else if (actionOrActionTypeOrList is Iterable) {
@@ -989,13 +978,11 @@ class Store<St> {
   ///
   /// Note: This method uses the EXACT type in [actionTypeOrList]. Subtypes are not considered.
   void clearExceptionFor(Object actionTypeOrList) {
-    //
     // 1) If a type was passed:
     if (actionTypeOrList is Type) {
       var result = _failedActions.remove(actionTypeOrList);
       if (result != null) _notify();
     }
-    //
     // 2) If a list was passed:
     else if (actionTypeOrList is Iterable) {
       Object? result;
@@ -1032,7 +1019,6 @@ class Store<St> {
     ReduxAction<St> action, {
     bool notify = true,
   }) {
-    //
     // Creates the "INI" test snapshot.
     if (_hasTestInfoListeners) {
       createTestInfoSnapshot(state!, action, null, null, ini: true);
@@ -1052,9 +1038,7 @@ class Store<St> {
       _applyReducer(action, notify: notify);
       action._status = _ActionStatuses.finishedReduce(action._status);
       if (_shutdown) return action._status;
-    }
-    //
-    catch (error, stackTrace) {
+    } catch (error, stackTrace) {
       originalError = error;
       processedError = _processError(action, error, stackTrace);
 
@@ -1064,14 +1048,11 @@ class Store<St> {
       } else if (identical(processedError, error)) {
         rethrow;
       }
-      //
       // Error was wrapped. Throw.
       else {
         Error.throwWithStackTrace(processedError, stackTrace);
       }
-    }
-    //
-    finally {
+    } finally {
       _finalize(action, originalError, processedError, notify);
     }
 
@@ -1127,9 +1108,7 @@ class Store<St> {
           : _asyncAfterBefore(action, notify);
 
       return (status is Future<ActionStatus>) ? status : Future.value(status);
-    }
-    //
-    catch (error, stackTrace) {
+    } catch (error, stackTrace) {
       return Future.error(error, stackTrace);
     }
   }
@@ -1274,7 +1253,6 @@ class Store<St> {
     ReduxAction<St> action, {
     bool notify = true,
   }) {
-    //
     assert(action.ifWrapReduceOverridden());
 
     if (action.ifWrapReduceOverridden_Sync()) {
@@ -1298,7 +1276,6 @@ class Store<St> {
   }
 
   FutureOr<void> _applyReduce(ReduxAction<St> action, {bool notify = true}) {
-    //
     // Sync reducer, and no `wrapReduce`. The action type was already checked,
     // so this skips creating and checking a reducer tear-off.
     if (_wrapReduce == null && action._shape.reduceIsSync) {
@@ -1371,7 +1348,6 @@ class Store<St> {
         _warnIfCompletedFuture(action);
       });
     }
-    //
     // Invalid reducer (FutureOr is not accepted).
     else {
       throw StoreException(
@@ -1540,7 +1516,6 @@ class Store<St> {
     else if (errorOrNull != null) {
       try {
         if (_errorObserver.observe(errorOrNull, stackTrace, action, this)) {
-          //
           return errorOrNull;
         }
       } catch (_error) {
@@ -1693,18 +1668,18 @@ class ActionStatus {
   /// methods have thrown an error. This indicates that the 'reduce' method completed and
   /// returned a result (even if the result was null). The 'after' method also already ran.
   ///
-  /// This can be useful if you need to dispatch a second method only if the first method
+  /// This can be useful if you need to dispatch a second action only if the first one
   /// succeeded:
   ///
-  /// ```ts
-  /// let action = new LoadInfoAction();
+  /// ```dart
+  /// var action = LoadInfoAction();
   /// await dispatchAndWait(action);
-  /// if (action.isCompletedOk) dispatch(new ShowInfoAction());
+  /// if (action.status.isCompletedOk) dispatch(ShowInfoAction());
   /// ```
   ///
   /// Or you can also get the state directly from `dispatchAndWait`:
   ///
-  /// ```ts
+  /// ```dart
   /// var status = await dispatchAndWait(LoadInfoAction());
   /// if (status.isCompletedOk) dispatch(ShowInfoAction());
   /// ```

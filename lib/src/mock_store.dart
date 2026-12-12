@@ -125,19 +125,16 @@ class MockStore<St> extends Store<St> {
         mock._setAction(action);
         return mock;
       }
-      //
       // 3) A `ReduxAction<St>` instance to dispatch that mocked action instead.
       else if (mock is ReduxAction) {
         return mock as ReduxAction<St>;
       }
-      //
       // 4) `ReduxAction<St> Function(ReduxAction<St>)` to create a mock
       // from the original action.
       else if (mock is ReduxAction<St> Function(ReduxAction<St>)) {
         ReduxAction<St> mockAction = mock(action);
         return mockAction;
       }
-      //
       // 5) `St Function(ReduxAction<St>, St)` or
       // `Future<St> Function(ReduxAction<St>, St)` to modify the state directly.
       else if (mock is St Function(ReduxAction<St>, St)) {
@@ -148,9 +145,7 @@ class MockStore<St> extends Store<St> {
         MockAction<St> mockAction = _GeneralAsyncAction(mock);
         mockAction._setAction(action);
         return mockAction;
-      }
-      //
-      else {
+      } else {
         throw StoreException(
           "Action of type `${action.runtimeType}` "
           "can't be mocked by a mock of type "

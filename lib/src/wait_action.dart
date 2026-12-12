@@ -41,8 +41,6 @@ import '../lean_redux.dart';
 /// that uses the [Wait] object in whatever way you want.
 ///
 class WaitAction<St> extends ReduxAction<St> {
-  //
-
   /// Works out-of-the-box for most use cases, but you can inject your
   /// own reducer here during your app's initialization, if necessary.
   static WaitReducer reducer = _defaultReducer;

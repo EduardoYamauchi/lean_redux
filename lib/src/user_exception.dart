@@ -146,7 +146,6 @@ class UserException implements Exception {
   @useResult
   @mustBeOverridden
   UserException addReason(String? reason) {
-    //
     if (reason == null) {
       return this;
     } else {
@@ -181,7 +180,6 @@ class UserException implements Exception {
   @useResult
   @mustBeOverridden
   UserException mergedWith(UserException? anotherUserException) {
-    //
     if (anotherUserException == null) {
       return this;
     } else {
@@ -261,13 +259,9 @@ class UserException implements Exception {
       } else {
         return (_msgOrCode(), reason ?? '');
       }
-    }
-    //
-    else if (reason != null && reason!.isNotEmpty) {
+    } else if (reason != null && reason!.isNotEmpty) {
       return ('', reason ?? '');
-    }
-    //
-    else {
+    } else {
       return ('User Error', '');
     }
   }

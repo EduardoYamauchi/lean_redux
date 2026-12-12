@@ -10,7 +10,6 @@ import 'package:lean_redux/lean_redux.dart';
 /// console.
 ///
 abstract class ModelObserver<Model> {
-  //
   /// The [ModelObserver] can be used to observe and troubleshoot the model changes.
   ///
   /// The [storeConnector] works by rebuilding the widget when the model changes.
