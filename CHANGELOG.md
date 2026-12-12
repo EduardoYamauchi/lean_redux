@@ -1,4 +1,4 @@
-## 3.0.0-dev.1
+## 3.0.0
 
 A smaller API. The test tools move to their own library, and code left from the fork
 is gone.
@@ -39,6 +39,10 @@ How to update:
 | `dispatchSync`, `dispatchAll`, `dispatchAndWaitAll`, `waitCondition`, `waitAllActions` inside an action or a `VmFactory` | `dispatch` or `dispatchAndWait`. In tests, call the store |
 | `Store(cloudSync: ...)` and its methods | A `Persistor`, or your own action that syncs |
 | `cache1state` and the other `cache*` functions | Compute the value in the view model factory, or memoize it in your state class |
+
+## 3.0.0-dev.1
+
+Prerelease of 3.0.0, with the same changes.
 
 ## 2.3.0
 
